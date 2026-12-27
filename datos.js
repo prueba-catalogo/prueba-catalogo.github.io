@@ -14,6 +14,7 @@ const LOCAL = {
 // Cada producto: nombre, detalle, precio y foto (los archivos están en la carpeta "fotos").
 // Si el precio queda vacío (""), la página muestra "Consultar precio".
 // "gustos" es opcional. "destacado: true" muestra el producto más ancho.
+// "entera: true" muestra una foto apaisada completa, con fondo arriba y abajo.
 const CATALOGO = [
   {
     id: "pasteleria",
@@ -27,7 +28,7 @@ const CATALOGO = [
       { nombre: "Tarta de durazno", detalle: "Con durazno y copos de crema.", precio: "", foto: "fotos/tarta-durazno.jpg" },
       { nombre: "Lemon pie", detalle: "Con merengue dorado.", precio: "", foto: "fotos/lemon-pie.jpg" },
       { nombre: "Pastafrola", detalle: "Con azúcar impalpable en el borde.", precio: "", foto: "fotos/pastafrola.jpg" },
-      { nombre: "Pan dulce", detalle: "500 g.", precio: "$9.000", foto: "fotos/pan-dulce.jpg" },
+      { nombre: "Pan dulce", detalle: "500 g.", precio: "$9.000", foto: "fotos/pan-dulce.jpg", entera: true },
     ],
   },
   {

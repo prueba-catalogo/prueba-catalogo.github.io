@@ -10,7 +10,7 @@ document.title = `Catálogo | ${LOCAL.nombre}`;
 
 const producto = (p) => `
   <li class="${p.destacado ? "destacado" : ""}${p.gustos ? "con-gustos" : ""}">
-    <div class="imagen"><img src="${seguro(p.foto)}" alt="${seguro(p.nombre)}" loading="lazy"></div>
+    <div class="imagen${p.entera ? " entera" : ""}"><img src="${seguro(p.foto)}?v=2" alt="${seguro(p.nombre)}" loading="lazy"></div>
     <h3>${seguro(p.nombre)}</h3>
     <p>${seguro(p.detalle)}</p>
     ${p.gustos ? `<p>Gustos: ${seguro(p.gustos.join(", "))}.</p>` : ""}
