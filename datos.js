@@ -42,7 +42,7 @@ const CATALOGO = [
         gustos: ["jamón y queso", "jamón y tomate", "jamón y lechuga", "jamón y huevo", "jamón y aceitunas", "jamón y atún", "salame y queso", "jamón y huevo con morrón", "jamón y roquefort"],
       },
       {
-        nombre: "Triángulos tradicionales", detalle: "14 x 14 x 19 cm.", precio: "$22.000", foto: "fotos/miga-triangulo.jpg",
+        nombre: "Triángulos tradicionales", detalle: "14 x 14 x 19 cm.", precio: "$22.000 la docena", foto: "fotos/miga-triangulo.jpg",
         gustos: ["jamón y queso", "jamón y tomate", "jamón y lechuga", "jamón y huevo", "jamón y aceituna", "jamón y atún"],
       },
       { nombre: "Caja de miga y fiambres", detalle: "Pan de miga, jamón, queso, salame, aceitunas, huevo y tomate.", precio: "", foto: "fotos/caja-miga.jpg" },
