@@ -1,49 +1,65 @@
 // Este es el archivo para editar los textos, productos y precios.
-// Lo que quede vacío ("") aparece en la página como "a completar".
 
 const LOCAL = {
-  nombre: "Nombre del local",
-  whatsapp: "",   // con código de país y área, solo números
-  instagram: "",  // solo el usuario, sin @
-  email: "",
+  nombre: "China Mía, Maru Rizzo y La Quinta Burger",
+  contactos: [
+    { titulo: "WhatsApp de Maru Rizzo", texto: "11 6577-6495", enlace: "https://wa.me/5491165776495" },
+    { titulo: "Instagram de Maru Rizzo", texto: "@maru.rizzo10", enlace: "https://www.instagram.com/maru.rizzo10/" },
+    { titulo: "Instagram de China Mía", texto: "@china_mia_3", enlace: "https://www.instagram.com/china_mia_3/" },
+  ],
   direccion: "",  // calle, número y ciudad: con esto aparece el mapa
   horarios: "",
 };
 
-// Cada producto: nombre, detalle, precio, y dibujo o foto.
-// Para usar una foto, agregá  foto: "fotos/torta.jpg"  y reemplaza al dibujo.
+// Cada producto: nombre, detalle, precio y foto (los archivos están en la carpeta "fotos").
+// Si el precio queda vacío (""), la página muestra "Consultar precio".
+// "gustos" es opcional. "destacado: true" muestra el producto más ancho.
 const CATALOGO = [
   {
     id: "pasteleria",
     titulo: "Pastelería",
-    intro: "Para la merienda, los cumpleaños o porque sí.",
+    marca: "China Mía",
+    logo: "fotos/logo-china-mia.jpg",
+    intro: "Tortas y tartas caseras.",
     productos: [
-      { nombre: "Torta decorada", detalle: "Bizcochuelo relleno, por encargo.", precio: "", dibujo: "torta" },
-      { nombre: "Lemon pie", detalle: "Crema de limón y merengue.", precio: "", dibujo: "lemonpie" },
-      { nombre: "Alfajores de maicena", detalle: "Con dulce de leche y coco.", precio: "", dibujo: "alfajor" },
-      { nombre: "Cupcakes", detalle: "Con crema de colores.", precio: "", dibujo: "cupcake" },
+      { nombre: "Torta con frutillas y Oreo", detalle: "Base de chocolate, dulce de leche y crema.", precio: "", foto: "fotos/torta-frutilla.jpg" },
+      { nombre: "Tarta de frutas", detalle: "Con frutas y copos de crema.", precio: "", foto: "fotos/tarta-frutas.jpg" },
+      { nombre: "Tarta de durazno", detalle: "Con durazno y copos de crema.", precio: "", foto: "fotos/tarta-durazno.jpg" },
+      { nombre: "Lemon pie", detalle: "Con merengue dorado.", precio: "", foto: "fotos/lemon-pie.jpg" },
+      { nombre: "Pastafrola", detalle: "Con azúcar impalpable en el borde.", precio: "", foto: "fotos/pastafrola.jpg" },
+      { nombre: "Pan dulce", detalle: "500 g.", precio: "$9.000", foto: "fotos/pan-dulce.jpg" },
     ],
   },
   {
     id: "miga",
     titulo: "Sándwiches de miga",
-    intro: "Pan finito y bien rellenos.",
+    marca: "Maru Rizzo",
+    logo: "fotos/logo-maru-rizzo.jpg",
+    intro: "Suaves, ricos y fresquitos.",
     productos: [
-      { nombre: "Jamón y queso", detalle: "El clásico.", precio: "", dibujo: "jamonQueso" },
-      { nombre: "Jamón y tomate", detalle: "Con tomate en rodajas.", precio: "", dibujo: "jamonTomate" },
-      { nombre: "Huevo y lechuga", detalle: "Sin jamón.", precio: "", dibujo: "huevoLechuga" },
-      { nombre: "Surtidos", detalle: "Combinación de gustos.", precio: "", dibujo: "surtidos" },
+      {
+        nombre: "Rectángulos", detalle: "10 x 15 cm.", precio: "$25.000 la docena", foto: "fotos/miga-rectangulo.jpg",
+        gustos: ["jamón y queso", "jamón y tomate", "jamón y lechuga", "jamón y huevo", "jamón y aceitunas", "jamón y atún", "salame y queso", "jamón y huevo con morrón", "jamón y roquefort"],
+      },
+      {
+        nombre: "Triángulos tradicionales", detalle: "14 x 14 x 19 cm.", precio: "$22.000", foto: "fotos/miga-triangulo.jpg",
+        gustos: ["jamón y queso", "jamón y tomate", "jamón y lechuga", "jamón y huevo", "jamón y aceituna", "jamón y atún"],
+      },
+      { nombre: "Caja de miga y fiambres", detalle: "Pan de miga, jamón, queso, salame, aceitunas, huevo y tomate.", precio: "", foto: "fotos/caja-miga.jpg" },
     ],
   },
   {
     id: "comida",
     titulo: "Comida",
-    intro: "Platos para resolver el almuerzo o la cena.",
+    marca: "China Mía y La Quinta Burger",
+    logo: "fotos/logo-comida.jpg",
+    intro: "Todo casero, rico y listo para disfrutar.",
     productos: [
-      { nombre: "Empanadas", detalle: "Carne, pollo o jamón y queso.", precio: "", dibujo: "empanada" },
-      { nombre: "Tartas", detalle: "Verdura, jamón y queso o calabaza.", precio: "", dibujo: "tarta" },
-      { nombre: "Pizza", detalle: "Muzzarella con aceitunas.", precio: "", dibujo: "pizza" },
-      { nombre: "Milanesa con puré", detalle: "Plato individual.", precio: "", dibujo: "milanesa" },
+      { nombre: "Ensalada rusa", detalle: "Bandejita de 500 ml.", precio: "$4.500", foto: "fotos/ensalada-rusa.jpg" },
+      { nombre: "Vitel toné", detalle: "Bandejita de 500 ml.", precio: "$15.000", foto: "fotos/vitel-tone.jpg" },
+      { nombre: "Pollo a la crema", detalle: "Bandejita de 500 ml.", precio: "$13.000", foto: "fotos/pollo-crema.jpg" },
+      { nombre: "Figacitas de manteca", detalle: "Por kilo.", precio: "$4.500 el kg", foto: "fotos/figacitas.jpg" },
+      { nombre: "Promo especial para compartir", detalle: "48 triplines de jamón y queso, 2 bandejitas de vitel toné, 2 de pollo a la crema, 2 de ensalada rusa y 1 kg de figacitas de manteca.", precio: "", foto: "fotos/promo.jpg", destacado: true },
     ],
   },
 ];
