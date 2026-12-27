@@ -10,7 +10,7 @@ const LOCAL = {
   ],
   direccion: "Superí 698, Mariano Acosta, Buenos Aires",
   punto: "-34.725687,-58.7904597",  // lugar exacto en el mapa; si queda vacío, se busca la dirección
-  horarios: "",
+  horarios: "De 9 a 21 h",
 };
 
 // Cada producto: nombre, detalle, precio y foto (los archivos están en la carpeta "fotos").
@@ -23,6 +23,7 @@ const CATALOGO = [
     titulo: "Pastelería",
     marca: "China Mía",
     logo: "fotos/logo-china-mia.jpg",
+    portada: "fotos/torta-frutilla.jpg",  // foto del botón de la entrada
     intro: "Tortas y tartas caseras.",
     productos: [
       { nombre: "Torta con frutillas y Oreo", detalle: "Base de chocolate, dulce de leche y crema.", precio: "", foto: "fotos/torta-frutilla.jpg" },
@@ -38,6 +39,7 @@ const CATALOGO = [
     titulo: "Sándwiches de miga",
     marca: "Maru Rizzo",
     logo: "fotos/logo-maru-rizzo.jpg",
+    portada: "fotos/miga-rectangulo.jpg",
     intro: "Suaves, ricos y fresquitos.",
     productos: [
       {
@@ -56,6 +58,7 @@ const CATALOGO = [
     titulo: "Comida",
     marca: "China Mía y La Quinta Burger",
     logo: "fotos/logo-comida.jpg",
+    portada: "fotos/vitel-tone.jpg",
     intro: "Todo casero, rico y listo para disfrutar.",
     productos: [
       { nombre: "Ensalada rusa", detalle: "Bandejita de 500 ml.", precio: "$4.500", foto: "fotos/ensalada-rusa.jpg" },

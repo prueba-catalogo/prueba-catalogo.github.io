@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="260" height="260" viewBox="0 0 260 260" fill="none" stroke="#d4577f" stroke-opacity=".15" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+  <!-- cupcake -->
+  <g transform="translate(26 22) rotate(-8 28 30)">
+    <path d="M10 32l5 24h26l5-24"/><path d="M21 34l2 20M35 34l-2 20"/>
+    <path d="M8 32c-7-6-1-15 6-14 0-9 11-13 16-7 8-3 14 4 11 9 8 1 9 10 3 12z"/><circle cx="28" cy="5" r="4"/>
+  </g>
+  <!-- sándwich de miga -->
+  <g transform="translate(152 30) rotate(10 34 24)">
+    <path d="M4 40L36 6l32 34z"/><path d="M4 40v9h64v-9"/><path d="M4 45q5 5 10.600 0t10.600 0 10.600 0 10.600 0 10.600 0 11 0"/>
+  </g>
+  <!-- torta -->
+  <g transform="translate(150 150) rotate(-6 32 28)">
+    <path d="M6 24h52v28H6z"/><path d="M6 32q6.500 9 13 0t13 0 13 0 13 0"/><path d="M0 52h64"/><path d="M20 24V12M32 24V12M44 24V12"/><path d="M20 7v0M32 7v0M44 7v0"/>
+  </g>
+  <!-- hamburguesa -->
+  <g transform="translate(28 152) rotate(8 30 24)">
+    <path d="M4 20C6 6 18 2 30 2s24 4 26 18z"/><path d="M2 27q7 7 14 0t14 0 14 0 14 0"/><path d="M4 35h52v3c0 5-4 8-9 8H13c-5 0-9-3-9-8z"/><path d="M20 11v0M31 8v0M41 12v0"/>
+  </g>
+  <!-- corazones y puntos -->
+  <path d="M119 118c-7-6-10-9-10-13 0-6 7-7 10-2 3-5 10-4 10 2 0 4-3 7-10 13z"/>
+  <path d="M243 122c-6-5-8-7-8-10 0-5 6-6 8-2 2-4 8-3 8 2 0 3-2 5-8 10z"/>
+  <path d="M116 236c-6-5-8-7-8-10 0-5 6-6 8-2 2-4 8-3 8 2 0 3-2 5-8 10z"/>
+  <path d="M116 30v0M62 116v0M186 116v0M12 128v0M124 176v0M238 236v0M18 240v0M244 20v0" stroke-width="5"/>
+</svg>

@@ -21,6 +21,14 @@ const producto = (p) => `
       ${precio(p)}
     </div>
   </li>`;
+// Botón grande con foto que lleva a una sección
+const acceso = (s) => `
+  <a class="acceso" href="#${s.id}">
+    <img src="${seguro(s.portada)}?v=2" alt="">
+    <span><strong>${seguro(s.titulo)}</strong>${seguro(s.intro)}</span>
+  </a>`;
+document.getElementById("accesos").innerHTML = CATALOGO.map(acceso).join("");
+
 document.getElementById("catalogo").innerHTML = CATALOGO.map((s) => `
   <section class="categoria" id="${s.id}">
     <div class="ancho">
@@ -28,11 +36,13 @@ document.getElementById("catalogo").innerHTML = CATALOGO.map((s) => `
         <img src="${seguro(s.logo)}" alt="Logo de ${seguro(s.marca)}">
         <div>
           <p class="de">${seguro(s.marca)}</p>
-          <h2>${seguro(s.titulo)}</h2>
+          <h2 tabindex="-1">${seguro(s.titulo)}</h2>
           <p class="intro">${seguro(s.intro)}</p>
         </div>
       </div>
       <ul class="productos">${s.productos.map(producto).join("")}</ul>
+      <h3 class="seguir">Seguí mirando</h3>
+      <nav class="accesos" aria-label="Otras secciones">${CATALOGO.filter((o) => o !== s).map(acceso).join("")}</nav>
     </div>
   </section>`).join("");
 
@@ -52,6 +62,30 @@ if (LOCAL.direccion) {
 } else {
   mapa.hidden = true;
 }
+
+// Pantallas: la entrada, una por sección y la de contacto. La dirección (#miga, #comida...) dice cuál se ve.
+const mostrar = () => {
+  const destino = location.hash.slice(1);
+  const seccion = CATALOGO.find((s) => s.id === destino);
+  const contacto = destino === "contacto" || destino === "ubicacion";
+  const vista = seccion ? seccion.id : contacto ? "contacto" : "inicio";
+  document.body.dataset.vista = vista;
+  document.getElementById("inicio").hidden = vista !== "inicio";
+  document.getElementById("cierre").hidden = vista === "inicio";
+  document.getElementById("pie").hidden = vista === "inicio";
+  document.querySelectorAll(".categoria").forEach((el) => { el.hidden = el.id !== vista; });
+  document.querySelectorAll(".barra nav a").forEach((a) => {
+    if (a.hash === `#${destino}`) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  });
+  if (contacto) document.getElementById(destino).scrollIntoView({ behavior: "instant" });
+  else window.scrollTo({ top: 0, behavior: "instant" });
+};
+window.addEventListener("hashchange", () => {
+  mostrar();
+  document.querySelector(".categoria:not([hidden]) h2")?.focus({ preventScroll: true });
+});
+mostrar();
 
 // Ventana de cada producto
 const ventana = document.getElementById("ventana");
