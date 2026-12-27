@@ -8,7 +8,8 @@ const LOCAL = {
     { red: "Instagram", de: ["Maru Rizzo"], texto: "@maru.rizzo10", enlace: "https://www.instagram.com/maru.rizzo10/" },
     { red: "Instagram", de: ["China Mía"], texto: "@china_mia_3", enlace: "https://www.instagram.com/china_mia_3/" },
   ],
-  direccion: "",  // calle, número y ciudad: con esto aparece el mapa
+  direccion: "Superí y Heredia, Mariano Acosta, Buenos Aires",
+  punto: "-34.725687,-58.7904597",  // lugar exacto en el mapa; si queda vacío, se busca la dirección
   horarios: "",
 };
 

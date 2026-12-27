@@ -39,7 +39,7 @@ document.getElementById("catalogo").innerHTML = CATALOGO.map((s) => `
 document.getElementById("datos-contacto").innerHTML =
   LOCAL.contactos.map((c) => fila(`${c.red} de ${c.de.join(" y ")}`, enlace(c.enlace, c.texto))).join("");
 
-const lugar = encodeURIComponent(LOCAL.direccion);
+const lugar = encodeURIComponent(LOCAL.punto || LOCAL.direccion);
 document.getElementById("datos-local").innerHTML =
   fila("Dirección", LOCAL.direccion
     ? `${seguro(LOCAL.direccion)}<br>${enlace(`https://www.google.com/maps/search/?api=1&query=${lugar}`, "Abrir en Google Maps")}`
@@ -48,7 +48,7 @@ document.getElementById("datos-local").innerHTML =
 
 const mapa = document.getElementById("mapa");
 if (LOCAL.direccion) {
-  mapa.innerHTML = `<iframe title="Mapa del local" loading="lazy" src="https://www.google.com/maps?q=${lugar}&output=embed"></iframe>`;
+  mapa.innerHTML = `<iframe title="Mapa del local" loading="lazy" src="https://www.google.com/maps?q=${lugar}&z=16&hl=es&output=embed"></iframe>`;
 } else {
   mapa.hidden = true;
 }
