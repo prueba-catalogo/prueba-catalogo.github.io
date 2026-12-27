@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Catálogo</title>
+  <meta name="description" content="Pastelería, sándwiches de miga y comida. Mirá el catálogo, contactanos y encontrá el local.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <header class="barra">
+    <a class="marca" href="#inicio" data-dato="nombre"></a>
+    <nav aria-label="Secciones">
+      <a href="#pasteleria">Pastelería</a>
+      <a href="#miga">Sándwiches de miga</a>
+      <a href="#comida">Comida</a>
+      <a href="#contacto">Contacto</a>
+      <a href="#ubicacion">Ubicación</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="portada" id="inicio">
+      <div class="toldo" aria-hidden="true"></div>
+      <div class="ancho portada-contenido">
+        <div>
+          <h1 data-dato="nombre"></h1>
+          <p class="bajada">Pastelería, sándwiches de miga y comida para llevar a tu mesa.</p>
+          <a class="boton" href="#pasteleria">Ver el catálogo</a>
+        </div>
+        <div class="portada-dibujo" id="dibujo-portada" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <div id="catalogo"></div>
+
+    <section class="contacto" id="contacto">
+      <div class="ancho">
+        <h2>Contacto</h2>
+        <p class="intro">Escribinos para hacer un pedido o consultar por un producto.</p>
+        <dl id="datos-contacto"></dl>
+      </div>
+    </section>
+
+    <section class="ubicacion" id="ubicacion">
+      <div class="ancho ubicacion-contenido">
+        <div>
+          <h2>Ubicación</h2>
+          <dl id="datos-local"></dl>
+        </div>
+        <div class="mapa" id="mapa"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer><span data-dato="nombre"></span></footer>
+
+  <script src="datos.js"></script>
+  <script src="catalogo.js"></script>
+</body>
+</html>
