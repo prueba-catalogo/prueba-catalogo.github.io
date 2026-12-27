@@ -37,7 +37,7 @@ document.getElementById("catalogo").innerHTML = CATALOGO.map((s) => `
   </section>`).join("");
 
 document.getElementById("datos-contacto").innerHTML =
-  LOCAL.contactos.map((c) => fila(`${c.red} de ${c.de}`, enlace(c.enlace, c.texto))).join("");
+  LOCAL.contactos.map((c) => fila(`${c.red} de ${c.de.join(" y ")}`, enlace(c.enlace, c.texto))).join("");
 
 const lugar = encodeURIComponent(LOCAL.direccion);
 document.getElementById("datos-local").innerHTML =
@@ -68,7 +68,7 @@ const contacto = (c, p) => {
 };
 
 const abrir = (p, seccion) => {
-  const contactos = LOCAL.contactos.filter((c) => seccion.marca.includes(c.de));
+  const contactos = LOCAL.contactos.filter((c) => c.de.some((marca) => seccion.marca.includes(marca)));
   contenido.innerHTML = `
     <div class="ficha">
       <div class="ficha-foto">${foto(p)}</div>
@@ -80,7 +80,7 @@ const abrir = (p, seccion) => {
       </div>
     </div>
     <div class="ficha-contacto">
-      <h3>Contacto de ${seguro(contactos[0].de)}</h3>
+      <h3>Contacto de ${seguro(seccion.marca)}</h3>
       <p>Escribinos para pedirlo o consultar.</p>
       ${contactos.map((c) => contacto(c, p)).join("")}
     </div>`;
