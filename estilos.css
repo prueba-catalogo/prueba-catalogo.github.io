@@ -16,10 +16,10 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { scroll-behavior: smooth; scroll-padding-top: 56px; }
-body { --fondo: var(--rosa-2); min-height: 100svh; display: flex; flex-direction: column; margin: 0; background: var(--fondo) url("fondo.svg?v=2") center top / 260px; color: var(--tinta); font: 400 1rem/1.5 var(--texto); }
-body[data-vista=pasteleria] { --fondo: var(--rosa-1); }
-body[data-vista=miga] { --fondo: #fbeee6; }
-body[data-vista=comida] { --fondo: var(--lila); }
+body { --fondo: #f6bccd; min-height: 100svh; display: flex; flex-direction: column; margin: 0; background: var(--fondo) url("fondo.svg?v=3") center top / 260px; color: var(--tinta); font: 400 1rem/1.5 var(--texto); }
+body[data-vista=pasteleria] { --fondo: #f9c9d6; }
+body[data-vista=miga] { --fondo: #f8cdb8; }
+body[data-vista=comida] { --fondo: #dfc3e6; }
 main { flex: 1; display: flex; flex-direction: column; }
 h1, h2, h3, p, ul, dl, dd { margin: 0; padding: 0; }
 h1, h2 { font-family: var(--titulo); font-weight: 400; line-height: 1.1; color: var(--frambuesa); text-wrap: balance; }
@@ -47,7 +47,7 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--frambuesa); out
 .toldo {
   --paso: 32px;
   flex: none; height: 42px;
-  background: repeating-linear-gradient(90deg, var(--rosa-3) 0 var(--paso), var(--crema) var(--paso) calc(var(--paso) * 2));
+  background: repeating-linear-gradient(90deg, #e8819f 0 var(--paso), var(--crema) var(--paso) calc(var(--paso) * 2));
   -webkit-mask:
     linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 16px) no-repeat,
     radial-gradient(circle at 50% calc(100% - 16px), #000 15.5px, transparent 16px) 0 0 / var(--paso) 100% repeat-x;
@@ -88,6 +88,9 @@ h1 { max-width: 14em; font-size: clamp(1.7rem, 4vw, 2.7rem); }
 .encabezado img { width: 84px; height: 84px; flex: none; border-radius: 50%; }
 .encabezado .de { font-size: 0.95rem; font-weight: 700; }
 .intro { color: var(--suave); }
+/* Halo del color del fondo para leer bien sobre los dibujos */
+.portada-contenido, .encabezado, .cierre h2, .seguir { text-shadow: 0 0 3px var(--fondo), 0 0 5px var(--fondo), 0 0 8px var(--fondo), 0 0 12px var(--fondo); }
+.encabezado .intro { color: var(--tinta); }
 
 .productos { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 22px; }
 .productos li {
@@ -121,20 +124,20 @@ h3 { font-size: 1.05rem; font-weight: 700; line-height: 1.25; }
 .destacado .datos { padding: 18px; }
 
 /* Contacto y ubicación */
-.cierre { display: grid; grid-template-columns: 1fr 1fr; }
-[data-vista=contacto] .cierre { flex: 1; margin-top: -16px; }
-[data-vista=contacto] .toldo { position: relative; z-index: 1; }
-.contacto, .ubicacion { padding: 36px 32px 40px; }
-.contacto { padding-left: max(16px, 100% - 490px); background: var(--rosa-2); }
-.ubicacion { padding-right: max(16px, 100% - 490px); background: var(--lila); }
-.contacto h2, .contacto .intro, .contacto a { color: var(--tinta); }
-.cierre dl { display: grid; gap: 12px; margin-top: 16px; }
+.categoria, .cierre { scroll-margin-top: 200px; }
+.cierre { padding-block: 8px 44px; }
+[data-vista=contacto] .cierre { flex: 1; display: flex; flex-direction: column; justify-content: center; padding-top: 20px; animation: entrar 0.3s ease-out; }
+.local { display: grid; grid-template-columns: 1fr 1fr; margin-top: 14px; overflow: hidden; border: 4px solid #fff; border-radius: 22px; background: #fff; box-shadow: 0 8px 22px rgb(161 46 90 / 0.16); }
+.local-datos { padding: 22px 24px 24px; }
+.canales { display: grid; gap: 10px; margin-top: 12px; }
+.local-lugar { display: flex; flex-direction: column; }
+.local dl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 20px; padding: 22px 24px 18px 0; }
 dt { font-size: 0.95rem; font-weight: 700; }
-dd { font-size: 1.05rem; overflow-wrap: anywhere; white-space: pre-line; }
-.mapa { height: 220px; margin-top: 18px; overflow: hidden; border-radius: 16px; background: var(--crema); }
-.mapa[hidden] { display: none; }
-.mapa iframe { width: 100%; height: 100%; border: 0; }
+dd { font-size: 1rem; overflow-wrap: anywhere; white-space: pre-line; }
+.mapa { flex: 1; min-height: 230px; background: var(--rosa-1); }
+.mapa iframe { display: block; width: 100%; height: 100%; border: 0; }
 
+footer { padding: 18px 16px; background: var(--tinta); color: var(--rosa-2); font-size: 0.95rem; text-align: center; }
 /* Ventana de producto */
 html:has(.ventana[open]) { overflow: hidden; }
 .ventana { width: min(840px, 100% - 24px); max-width: none; max-height: calc(100dvh - 24px); padding: 0; overflow: hidden; border: 0; border-radius: 20px; background: #fff; color: var(--tinta); }
@@ -159,7 +162,6 @@ html:has(.ventana[open]) { overflow: hidden; }
 .canal strong { display: block; }
 .canal:hover { background: var(--tinta); }
 
-footer { padding: 18px 16px; background: var(--tinta); color: var(--rosa-2); font-size: 0.95rem; text-align: center; }
 
 @media (max-width: 720px) {
   html { scroll-padding-top: 88px; }
@@ -168,7 +170,7 @@ footer { padding: 18px 16px; background: var(--tinta); color: var(--rosa-2); fon
   /* En la entrada las secciones ya están en los botones grandes */
   [data-vista=inicio] .barra { flex-wrap: nowrap; }
   [data-vista=inicio] .barra nav { width: auto; }
-  [data-vista=inicio] .barra nav a:nth-child(-n+3) { display: none; }
+  [data-vista=inicio] .barra nav a:not(:last-child) { display: none; }
   [data-vista=inicio] .barra nav a { font-size: 0.95rem; }
   [data-vista=inicio] .toldo { height: 34px; }
   .barra nav { width: 100%; justify-content: space-between; }
@@ -200,8 +202,11 @@ footer { padding: 18px 16px; background: var(--tinta); color: var(--rosa-2); fon
   .ficha-datos { padding: 16px 16px 18px; }
   .ficha-datos h2 { font-size: 1.4rem; }
   .ficha-contacto { gap: 10px; padding: 16px; }
-  .cierre { grid-template-columns: 1fr; }
-  .contacto, .ubicacion { padding: 26px 16px 28px; }
+  .local { grid-template-columns: 1fr; }
+  .local-datos { padding: 16px; }
+  .local dl { grid-template-columns: 1fr; padding: 0 16px 16px; }
+  .mapa { flex: none; height: 260px; }
+  body:not([data-vista=inicio]) .barra nav span { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

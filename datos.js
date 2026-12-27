@@ -8,7 +8,7 @@ const LOCAL = {
     { red: "Instagram", de: ["Maru Rizzo"], texto: "@maru.rizzo10", enlace: "https://www.instagram.com/maru.rizzo10/" },
     { red: "Instagram", de: ["China Mía"], texto: "@china_mia_3", enlace: "https://www.instagram.com/china_mia_3/" },
   ],
-  direccion: "Superí 698, Mariano Acosta, Buenos Aires",
+  direccion: "Superí 698, esquina Heredia\nEntre Homero y Heredia\nMariano Acosta, Buenos Aires",
   punto: "-34.725687,-58.7904597",  // lugar exacto en el mapa; si queda vacío, se busca la dirección
   horarios: "Martes a domingo, de 9 a 21 h\nLunes cerrado",
 };

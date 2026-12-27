@@ -3,6 +3,8 @@
 const seguro = (texto) => String(texto).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const enlace = (url, texto) => `<a href="${seguro(url)}">${seguro(texto)}</a>`;
 const fila = (titulo, valor) => `<div><dt>${seguro(titulo)}</dt><dd>${valor}</dd></div>`;
+const canal = (c, titulo, url = c.enlace) =>
+  `<a class="canal" href="${seguro(url)}" target="_blank" rel="noopener"><strong>${seguro(titulo)}</strong>${seguro(c.texto)}</a>`;
 const pendiente = (texto) => `<span class="pendiente">${texto}</span>`;
 
 document.querySelectorAll("[data-dato=nombre]").forEach((el) => { el.textContent = LOCAL.nombre; });
@@ -47,7 +49,7 @@ document.getElementById("catalogo").innerHTML = CATALOGO.map((s) => `
   </section>`).join("");
 
 document.getElementById("datos-contacto").innerHTML =
-  LOCAL.contactos.map((c) => fila(`${c.red} de ${c.de.join(" y ")}`, enlace(c.enlace, c.texto))).join("");
+  LOCAL.contactos.map((c) => canal(c, `${c.red} de ${c.de.join(" y ")}`)).join("");
 
 const lugar = encodeURIComponent(LOCAL.punto || LOCAL.direccion);
 document.getElementById("datos-local").innerHTML =
@@ -65,21 +67,19 @@ if (LOCAL.direccion) {
 
 // Pantallas: la entrada, una por sección y la de contacto. La dirección (#miga, #comida...) dice cuál se ve.
 const mostrar = () => {
-  const destino = location.hash.slice(1);
+  const destino = location.hash.slice(1).replace("ubicacion", "contacto");  // enlaces viejos a #ubicacion
   const seccion = CATALOGO.find((s) => s.id === destino);
-  const contacto = destino === "contacto" || destino === "ubicacion";
-  const vista = seccion ? seccion.id : contacto ? "contacto" : "inicio";
+  const vista = seccion || destino === "contacto" ? destino : "inicio";
   document.body.dataset.vista = vista;
   document.getElementById("inicio").hidden = vista !== "inicio";
-  document.getElementById("cierre").hidden = vista === "inicio";
+  document.getElementById("contacto").hidden = vista === "inicio";
   document.getElementById("pie").hidden = vista === "inicio";
   document.querySelectorAll(".categoria").forEach((el) => { el.hidden = el.id !== vista; });
   document.querySelectorAll(".barra nav a").forEach((a) => {
     if (a.hash === `#${destino}`) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   });
-  if (contacto) document.getElementById(destino).scrollIntoView({ behavior: "instant" });
-  else window.scrollTo({ top: 0, behavior: "instant" });
+  window.scrollTo({ top: 0, behavior: "instant" });
 };
 window.addEventListener("hashchange", () => {
   mostrar();
@@ -98,7 +98,7 @@ const anotar = () => history.pushState({ ventana: true }, "");
 
 const contacto = (c, p) => {
   const mensaje = c.red === "WhatsApp" ? `?text=${encodeURIComponent(`¡Hola! Quería consultar por: ${p.nombre}`)}` : "";
-  return `<a class="canal" href="${seguro(c.enlace + mensaje)}" target="_blank" rel="noopener"><strong>${seguro(c.red)}</strong>${seguro(c.texto)}</a>`;
+  return canal(c, c.red, c.enlace + mensaje);
 };
 
 const abrir = (p, seccion) => {
