@@ -8,15 +8,19 @@ const pendiente = (texto) => `<span class="pendiente">${texto}</span>`;
 document.querySelectorAll("[data-dato=nombre]").forEach((el) => { el.textContent = LOCAL.nombre; });
 document.title = `Catálogo | ${LOCAL.nombre}`;
 
-const producto = (p) => `
-  <li class="${p.destacado ? "destacado" : ""}${p.gustos ? "con-gustos" : ""}">
-    <div class="imagen${p.entera ? " entera" : ""}"><img src="${seguro(p.foto)}?v=2" alt="${seguro(p.nombre)}" loading="lazy"></div>
-    <h3>${seguro(p.nombre)}</h3>
-    <p>${seguro(p.detalle)}</p>
-    ${p.gustos ? `<p>Gustos: ${seguro(p.gustos.join(", "))}.</p>` : ""}
-    <p class="precio">${p.precio ? seguro(p.precio) : pendiente("Consultar precio")}</p>
+const producto = (p) => {
+  const foto = `${seguro(p.foto)}?v=2`;
+  return `
+  <li${p.destacado ? ' class="destacado"' : ""}>
+    <div class="imagen${p.entera ? " entera" : ""}"><img src="${foto}" alt="${seguro(p.nombre)}" loading="lazy"></div>
+    <div class="datos">
+      <h3>${seguro(p.nombre)}</h3>
+      <p>${seguro(p.detalle)}</p>
+      ${p.gustos ? `<details><summary>Ver ${p.gustos.length} gustos</summary>${seguro(p.gustos.join(", "))}.</details>` : ""}
+      <p class="precio">${p.precio ? seguro(p.precio) : pendiente("Consultar precio")}</p>
+    </div>
   </li>`;
-
+};
 document.getElementById("catalogo").innerHTML = CATALOGO.map((s) => `
   <section class="categoria" id="${s.id}">
     <div class="ancho">
@@ -47,5 +51,4 @@ if (LOCAL.direccion) {
   mapa.innerHTML = `<iframe title="Mapa del local" loading="lazy" src="https://www.google.com/maps?q=${lugar}&output=embed"></iframe>`;
 } else {
   mapa.hidden = true;
-  mapa.parentElement.classList.add("sin-mapa");
 }
