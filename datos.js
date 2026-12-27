@@ -59,7 +59,7 @@ const CATALOGO = [
       { nombre: "Vitel toné", detalle: "Bandejita de 500 ml.", precio: "$15.000", foto: "fotos/vitel-tone.jpg" },
       { nombre: "Pollo a la crema", detalle: "Bandejita de 500 ml.", precio: "$13.000", foto: "fotos/pollo-crema.jpg" },
       { nombre: "Figacitas de manteca", detalle: "Por kilo.", precio: "$4.500 el kg", foto: "fotos/figacitas.jpg" },
-      { nombre: "Promo especial para compartir", detalle: "48 triplines de jamón y queso, 2 bandejitas de vitel toné, 2 de pollo a la crema, 2 de ensalada rusa y 1 kg de figacitas de manteca.", precio: "", foto: "fotos/promo.jpg", destacado: true },
+      { nombre: "Promo especial para compartir", detalle: "48 triplines de jamón y queso, 2 bandejitas de vitel toné, 2 de pollo a la crema, 2 de ensalada rusa y 1 kg de figacitas de manteca.", precio: "$104.000", foto: "fotos/promo.jpg", destacado: true },
     ],
   },
 ];
