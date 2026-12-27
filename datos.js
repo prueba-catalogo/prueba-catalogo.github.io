@@ -2,10 +2,11 @@
 
 const LOCAL = {
   nombre: "China Mía, Maru Rizzo y La Quinta Burger",
+  // "de" tiene que coincidir con la marca de la sección: así cada producto muestra su contacto.
   contactos: [
-    { titulo: "WhatsApp de Maru Rizzo", texto: "11 6577-6495", enlace: "https://wa.me/5491165776495" },
-    { titulo: "Instagram de Maru Rizzo", texto: "@maru.rizzo10", enlace: "https://www.instagram.com/maru.rizzo10/" },
-    { titulo: "Instagram de China Mía", texto: "@china_mia_3", enlace: "https://www.instagram.com/china_mia_3/" },
+    { red: "WhatsApp", de: "Maru Rizzo", texto: "11 6577-6495", enlace: "https://wa.me/5491165776495" },
+    { red: "Instagram", de: "Maru Rizzo", texto: "@maru.rizzo10", enlace: "https://www.instagram.com/maru.rizzo10/" },
+    { red: "Instagram", de: "China Mía", texto: "@china_mia_3", enlace: "https://www.instagram.com/china_mia_3/" },
   ],
   direccion: "",  // calle, número y ciudad: con esto aparece el mapa
   horarios: "",

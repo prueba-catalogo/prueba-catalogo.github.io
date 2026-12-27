@@ -8,19 +8,19 @@ const pendiente = (texto) => `<span class="pendiente">${texto}</span>`;
 document.querySelectorAll("[data-dato=nombre]").forEach((el) => { el.textContent = LOCAL.nombre; });
 document.title = `Catálogo | ${LOCAL.nombre}`;
 
-const producto = (p) => {
-  const foto = `${seguro(p.foto)}?v=2`;
-  return `
+const foto = (p) => `<img src="${seguro(p.foto)}?v=2" alt="${seguro(p.nombre)}" loading="lazy">`;
+const precio = (p) => `<p class="precio">${p.precio ? seguro(p.precio) : pendiente("Consultar precio")}</p>`;
+
+const producto = (p) => `
   <li${p.destacado ? ' class="destacado"' : ""}>
-    <div class="imagen${p.entera ? " entera" : ""}"><img src="${foto}" alt="${seguro(p.nombre)}" loading="lazy"></div>
+    <div class="imagen${p.entera ? " entera" : ""}">${foto(p)}</div>
     <div class="datos">
-      <h3>${seguro(p.nombre)}</h3>
+      <h3><button type="button" class="abrir" aria-haspopup="dialog">${seguro(p.nombre)}</button></h3>
       <p>${seguro(p.detalle)}</p>
-      ${p.gustos ? `<details><summary>Ver ${p.gustos.length} gustos</summary>${seguro(p.gustos.join(", "))}.</details>` : ""}
-      <p class="precio">${p.precio ? seguro(p.precio) : pendiente("Consultar precio")}</p>
+      ${p.gustos ? `<p class="gustos">${p.gustos.length} gustos</p>` : ""}
+      ${precio(p)}
     </div>
   </li>`;
-};
 document.getElementById("catalogo").innerHTML = CATALOGO.map((s) => `
   <section class="categoria" id="${s.id}">
     <div class="ancho">
@@ -37,7 +37,7 @@ document.getElementById("catalogo").innerHTML = CATALOGO.map((s) => `
   </section>`).join("");
 
 document.getElementById("datos-contacto").innerHTML =
-  LOCAL.contactos.map((c) => fila(c.titulo, enlace(c.enlace, c.texto))).join("");
+  LOCAL.contactos.map((c) => fila(`${c.red} de ${c.de}`, enlace(c.enlace, c.texto))).join("");
 
 const lugar = encodeURIComponent(LOCAL.direccion);
 document.getElementById("datos-local").innerHTML =
@@ -52,3 +52,60 @@ if (LOCAL.direccion) {
 } else {
   mapa.hidden = true;
 }
+
+// Ventana de cada producto
+const ventana = document.getElementById("ventana");
+const contenido = document.getElementById("ventana-contenido");
+
+// Con esto el botón "atrás" del celular cierra la ventana en vez de salir de la página.
+// El navegador tarda un momento en volver: "volviendo" evita cerrar otro producto abierto mientras tanto.
+let volviendo = false;
+const anotar = () => history.pushState({ ventana: true }, "");
+
+const contacto = (c, p) => {
+  const mensaje = c.red === "WhatsApp" ? `?text=${encodeURIComponent(`¡Hola! Quería consultar por: ${p.nombre}`)}` : "";
+  return `<a class="canal" href="${seguro(c.enlace + mensaje)}" target="_blank" rel="noopener"><strong>${seguro(c.red)}</strong>${seguro(c.texto)}</a>`;
+};
+
+const abrir = (p, seccion) => {
+  const contactos = LOCAL.contactos.filter((c) => seccion.marca.includes(c.de));
+  contenido.innerHTML = `
+    <div class="ficha">
+      <div class="ficha-foto">${foto(p)}</div>
+      <div class="ficha-datos">
+        <h2 id="ventana-titulo">${seguro(p.nombre)}</h2>
+        <p>${seguro(p.detalle)}</p>
+        ${p.gustos ? `<h3>Gustos</h3><ul class="lista-gustos">${p.gustos.map((g) => `<li>${seguro(g)}</li>`).join("")}</ul>` : ""}
+        ${precio(p)}
+      </div>
+    </div>
+    <div class="ficha-contacto">
+      <h3>Contacto de ${seguro(contactos[0].de)}</h3>
+      <p>Escribinos para pedirlo o consultar.</p>
+      ${contactos.map((c) => contacto(c, p)).join("")}
+    </div>`;
+  ventana.showModal();
+  contenido.scrollTop = 0;
+  if (!history.state?.ventana) anotar();
+};
+
+document.querySelectorAll(".categoria").forEach((el, s) => {
+  el.querySelectorAll(".abrir").forEach((boton, i) => {
+    boton.addEventListener("click", () => abrir(CATALOGO[s].productos[i], CATALOGO[s]));
+  });
+});
+document.getElementById("cerrar").addEventListener("click", () => ventana.close());
+ventana.addEventListener("click", (e) => { if (e.target === ventana) ventana.close(); });
+ventana.addEventListener("close", () => {
+  if (ventana.open || volviendo || !history.state?.ventana) return;
+  volviendo = true;
+  history.back();
+});
+window.addEventListener("popstate", () => {
+  if (volviendo) {
+    volviendo = false;
+    if (ventana.open) anotar();
+  } else if (ventana.open) {
+    ventana.close();
+  }
+});
