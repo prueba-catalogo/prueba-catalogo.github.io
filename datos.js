@@ -10,7 +10,7 @@ const LOCAL = {
   ],
   direccion: "Superí 698, Mariano Acosta, Buenos Aires",
   punto: "-34.725687,-58.7904597",  // lugar exacto en el mapa; si queda vacío, se busca la dirección
-  horarios: "De 9 a 21 h",
+  horarios: "Martes a domingo, de 9 a 21 h\nLunes cerrado",
 };
 
 // Cada producto: nombre, detalle, precio y foto (los archivos están en la carpeta "fotos").
