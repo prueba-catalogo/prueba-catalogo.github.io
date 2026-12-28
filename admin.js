@@ -98,7 +98,7 @@ $("olvide").addEventListener("click", async () => {
 $("salir").addEventListener("click", () => cerrarSesion());
 
 /* ---------- Guardar ---------- */
-const fotosDe = (datos) => new Set((JSON.stringify(datos ?? null).match(/"nube:[\w-]+"/g) || []).map((r) => r.slice(6, -1)));
+const fotosDe = (datos) => new Set((JSON.stringify(datos ?? null).match(/"nube:[\w-]+/g) || []).map((r) => r.slice(6)));
 const nombre = (ruta) => `${DOCUMENTOS}/${ruta}`;
 
 let guardando = false;
@@ -164,8 +164,10 @@ const achicar = async (archivo) => {
     pincel.fillStyle = "#fff";
     pincel.fillRect(0, 0, lienzo.width, lienzo.height);
     pincel.drawImage(imagen, 0, 0, lienzo.width, lienzo.height);
-    for (const calidad of [0.85, 0.75, 0.65]) {
-      const datos = lienzo.toDataURL("image/jpeg", calidad);
+    for (const calidad of [0.82, 0.72, 0.62]) {
+      // WebP pesa menos; los navegadores que no saben crearlo devuelven PNG y ahí se usa JPG
+      const webp = lienzo.toDataURL("image/webp", calidad);
+      const datos = webp.startsWith("data:image/webp") ? webp : lienzo.toDataURL("image/jpeg", calidad);
       if (datos.length < 350000) return datos;
     }
     lado *= 0.75;
@@ -185,43 +187,145 @@ const dibujarCampo = (c) => {
   if (c.tipo === "tilde") return `<label class="tilde"><input type="checkbox" name="${c.id}"${c.valor ? " checked" : ""}><span>${seguro(c.texto)}${ayuda && `<br>${ayuda}`}</span></label>`;
   if (c.tipo === "tildes") return `<div class="campo" role="group" aria-label="${seguro(c.texto)}">${seguro(c.texto)}${ayuda}${Object.entries(c.opciones).map(([v, t]) =>
     `<label class="tilde"><input type="checkbox" name="${c.id}" value="${seguro(v)}"${c.valor.includes(v) ? " checked" : ""}>${seguro(t)}</label>`).join("")}</div>`;
-  if (c.tipo === "foto") return `<div class="campo">${seguro(c.texto)}${ayuda}<div class="campo-foto">
-    <img ${c.valor ? fuente(c.valor) : `src="${VACIA}"`} alt="" data-vista-previa="${c.id}">
-    <span class="boton claro">Elegir foto<input type="file" accept="image/jpeg,image/png,image/webp" aria-label="Elegir ${seguro(c.texto)}" data-foto="${c.id}"></span></div></div>`;
+  if (c.tipo === "foto") return `<div class="campo">${seguro(c.texto)}${ayuda}<div class="campo-foto" data-campo-foto="${c.id}">
+    <span class="boton claro">${c.valor ? "Cambiar foto" : "Elegir foto"}<input type="file" accept="image/jpeg,image/png,image/webp" aria-label="Elegir ${seguro(c.texto)}"></span>
+    <div class="ajustar acciones" hidden>
+      <span class="ayuda">Arrastrá la foto para acomodarla y cambiá el tamaño con la barra.</span>
+      <div class="vistas">
+        <figure><div class="marco lienzo${c.redonda ? " redonda" : ""}" tabindex="0" role="group" aria-label="Acomodar ${seguro(c.texto)}: arrastrala o usá las flechas del teclado"><img alt=""></div><figcaption>${c.redonda ? "Así se ve" : "En la compu"}</figcaption></figure>
+        ${c.redonda ? "" : `<figure><div class="marco celular"><img alt=""></div><figcaption>En el celular</figcaption></figure>`}
+      </div>
+      <label class="tamano">Tamaño<input type="range" max="300" step="1"></label>
+      <button type="button" class="boton claro" data-ajuste="completa">Foto completa</button>
+      <button type="button" class="boton claro" data-ajuste="llena">Llenar el recuadro</button>
+    </div></div></div>`;
   return `<label>${seguro(c.texto)}${ayuda}${controles[c.tipo](c)}</label>`;
 };
 
+/* Foto de un formulario: se elige, se arrastra y se agranda o achica. Lo que se ve es lo que se guarda.
+   "forma" es la proporción del recuadro en la compu y en el celular. */
+const entre = (min, v, max) => Math.min(max, Math.max(min, v));
+const prepararFoto = (campo, c, alFallar) => {
+  const lienzo = campo.querySelector(".lienzo");
+  const imagenes = [...campo.querySelectorAll(".marco img")];
+  const barra = campo.querySelector("[type=range]");
+  const guardada = partirFoto(c.valor);
+  const [x, y, t, z, a] = guardada.ajuste || [0.5, 0.5, c.entera ? 0 : 1, 1, 0];
+  const foto = { x, y, t, z, a, tocada: Boolean(guardada.ajuste), nueva: null, trabajo: null };
+  let forma = c.forma;
+
+  // Tamaño en porcentaje: 100 llena justo el recuadro y el mínimo muestra la foto completa
+  const minimo = () => {
+    const r = Math.min(foto.a / forma[0], forma[0] / foto.a);
+    return r > 0.98 ? 1 : r;
+  };
+  const tamano = () => (foto.t < 1 ? minimo() + (1 - minimo()) * foto.t : foto.z);
+  const agrandar = (s) => {
+    const m = minimo();
+    foto.t = s < 1 && m < 1 ? entre(0, (s - m) / (1 - m), 1) : 1;
+    foto.z = entre(1, s, 3);
+  };
+  const valores = () => [foto.x, foto.y, foto.t, foto.z, foto.a].map((n) => Number(n.toFixed(4)));
+  const pintar = () => {
+    if (!foto.a) return;
+    imagenes.forEach((img, i) => {
+      img.parentElement.style.aspectRatio = forma[i];
+      img.className = "ajustada";
+      img.style.cssText = estiloAjuste(valores());
+    });
+    barra.min = Math.round(minimo() * 100);
+    barra.value = Math.round(tamano() * 100);
+    campo.querySelector('[data-ajuste="completa"]').hidden = minimo() === 1;
+    campo.querySelector(".ajustar").hidden = false;
+  };
+  const tocar = (cambio) => { cambio(); foto.tocada = true; pintar(); };
+
+  imagenes[0].addEventListener("load", () => {
+    if (imagenes[0].getAttribute("src") === VACIA) return;
+    foto.a = imagenes[0].naturalWidth / imagenes[0].naturalHeight;
+    pintar();
+  });
+  const poner = (datos) => imagenes.forEach((img) => { img.src = datos; });
+  if (guardada.archivo.startsWith("nube:")) traerFoto(guardada.archivo.slice(5)).then((datos) => { if (!foto.nueva) poner(datos); }, () => alFallar("No se pudo cargar la foto actual."));
+  else if (guardada.archivo) poner(`${guardada.archivo}?v=2`);
+
+  campo.querySelector("[type=file]").addEventListener("change", async ({ target }) => {
+    const [archivo] = target.files;
+    if (!archivo) return;
+    alFallar("");
+    const trabajo = achicar(archivo);
+    foto.trabajo = trabajo;
+    try {
+      const datos = await trabajo;
+      if (foto.trabajo !== trabajo) return;  // eligieron otra mientras tanto
+      Object.assign(foto, { nueva: datos, x: 0.5, y: 0.5, t: 1, z: 1, tocada: false });
+      poner(datos);
+    } catch (e) {
+      alFallar(e.message);
+    }
+    target.value = "";  // para poder elegir la misma foto de nuevo
+  });
+
+  barra.addEventListener("input", () => tocar(() => agrandar(barra.value / 100)));
+  campo.querySelector('[data-ajuste="completa"]').addEventListener("click", () => tocar(() => Object.assign(foto, { x: 0.5, y: 0.5, t: 0, z: 1 })));
+  campo.querySelector('[data-ajuste="llena"]').addEventListener("click", () => tocar(() => Object.assign(foto, { x: 0.5, y: 0.5, t: 1, z: 1 })));
+
+  // Mueve la foto tantos píxeles como el dedo o el mouse
+  const correr = (dx, dy) => {
+    const sobraX = lienzo.clientWidth - imagenes[0].offsetWidth;
+    const sobraY = lienzo.clientHeight - imagenes[0].offsetHeight;
+    if (Math.abs(sobraX) > 1) foto.x = entre(0, foto.x + dx / sobraX, 1);
+    if (Math.abs(sobraY) > 1) foto.y = entre(0, foto.y + dy / sobraY, 1);
+  };
+  const dedos = new Map();
+  const separacion = () => { const [p, q] = [...dedos.values()]; return Math.hypot(p.x - q.x, p.y - q.y); };
+  lienzo.addEventListener("pointerdown", (e) => {
+    if (e.button) return;
+    lienzo.setPointerCapture(e.pointerId);
+    dedos.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  });
+  lienzo.addEventListener("pointermove", (e) => {
+    const antes = dedos.get(e.pointerId);
+    if (!antes || !foto.a) return;
+    const distancia = dedos.size === 2 ? separacion() : 0;
+    dedos.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    tocar(() => {
+      if (distancia) agrandar(entre(minimo(), tamano() * separacion() / distancia, 3));
+      else if (dedos.size === 1) correr(e.clientX - antes.x, e.clientY - antes.y);
+    });
+  });
+  for (const fin of ["pointerup", "pointercancel"]) lienzo.addEventListener(fin, (e) => dedos.delete(e.pointerId));
+  lienzo.addEventListener("keydown", (e) => {
+    const paso = { ArrowLeft: [-8, 0], ArrowRight: [8, 0], ArrowUp: [0, -8], ArrowDown: [0, 8] }[e.key];
+    if (!paso || !foto.a) return;
+    e.preventDefault();
+    tocar(() => correr(...paso));
+  });
+
+  return {
+    cambiarForma: (nueva) => { forma = nueva; pintar(); },
+    // Devuelve la referencia para guardar y, si la foto es nueva, sus datos
+    resultado: async () => {
+      await foto.trabajo?.catch(() => {});
+      const id = foto.nueva && crypto.randomUUID();
+      const archivo = id ? `nube:${id}` : guardada.archivo;
+      return { ref: archivo && foto.tocada ? `${archivo}#${valores().join(",")}` : archivo, id, datos: foto.nueva };
+    },
+  };
+};
+
 let alGuardar = null;
-const editar = ({ titulo, campos, boton = "Guardar", guardar: accion }) => {
-  const elegidas = {};  // fotos nuevas de este formulario
-  const pendientes = new Set();
+const editar = ({ titulo, campos, boton = "Guardar", guardar: accion, preparar }) => {
   $("editor-titulo").textContent = titulo;
   $("editor-campos").innerHTML = campos.map(dibujarCampo).join("");
   $("editor-error").textContent = "";
   $("editor-guardar").textContent = boton;
   $("editor-guardar").disabled = false;
-  cargarFotos($("editor-campos"));
-  $("editor-campos").querySelectorAll("[data-foto]").forEach((entrada) => {
-    const id = entrada.dataset.foto;
-    entrada.addEventListener("change", async () => {
-      if (!entrada.files[0]) return;
-      $("editor-error").textContent = "";
-      const trabajo = achicar(entrada.files[0]);
-      pendientes.add(trabajo);
-      try {
-        elegidas[id] = await trabajo;
-        const previa = $("editor-campos").querySelector(`[data-vista-previa="${id}"]`);
-        if (previa) { vigia.unobserve(previa); previa.src = elegidas[id]; }
-      } catch (e) {
-        $("editor-error").textContent = e.message;
-      } finally {
-        pendientes.delete(trabajo);
-      }
-    });
-  });
+  const fotosForm = Object.fromEntries(campos.filter((c) => c.tipo === "foto").map((c) =>
+    [c.id, prepararFoto($("editor-campos").querySelector(`[data-campo-foto="${c.id}"]`), c, (texto) => { $("editor-error").textContent = texto; })]));
+  preparar?.($("editor-form").elements, fotosForm);
 
   alGuardar = async () => {
-    await Promise.allSettled([...pendientes]);
     const datos = new FormData($("editor-form"));
     const valores = {};
     const fotosNuevas = {};
@@ -230,14 +334,11 @@ const editar = ({ titulo, campos, boton = "Guardar", guardar: accion }) => {
       if (c.tipo === "tilde") valores[c.id] = datos.has(c.id);
       else if (c.tipo === "tildes") valores[c.id] = datos.getAll(c.id);
       else if (c.tipo === "foto") {
-        valores[c.id] = c.valor || "";
-        if (elegidas[c.id]) {
-          const id = crypto.randomUUID();
-          fotosNuevas[id] = elegidas[c.id];
-          valores[c.id] = `nube:${id}`;
-        }
+        const { ref, id, datos: nueva } = await fotosForm[c.id].resultado();
+        valores[c.id] = ref;
+        if (id) fotosNuevas[id] = nueva;
       } else valores[c.id] = datos.get(c.id).replace(/\r/g, "").trim();
-      if (c.obligatorio && !valores[c.id].length) throw new Error(c.tipo === "foto" ? "Falta elegir la foto." : `Falta completar: ${c.texto}.`);
+      if (c.obligatorio && !valores[c.id].length) throw new Error(c.falta || (c.tipo === "foto" ? "Falta elegir la foto." : `Falta completar: ${c.texto}.`));
     }
     await accion(valores, fotosNuevas);
   };
@@ -274,26 +375,51 @@ const emprolijarPrecio = (texto) => (/^\$?\s*(\d+|\d{1,3}(\.\d{3})+)$/.test(text
   ? `$${texto.replace(/\D/g, "").replace(/\B(?=(\d{3})+$)/g, ".")}`
   : texto);
 
+// Proporción de los recuadros: [en la compu, en el celular]
+const FORMA_LOGO = [1];
+const FORMA_PORTADA = [3 / 2, 4 / 3];
+const formaDe = (s) => (s.apaisada || s.id === "comida" ? [7 / 4, 7 / 4] : [11 / 10, 1]);
+
 /* ---------- Productos ---------- */
+const contactosDe = (s) => estado.local.contactos.filter((c) => atiende(c, s)).map((c) => c.id);
+const nombreContacto = (c) => `${c.red}${c.de.length ? ` de ${c.de.join(" y ")}` : ""}: ${c.texto}`;
+
 const editarProducto = (s, i) => {
   const p = estado.catalogo[s].productos[i] || {};
   const nuevo = i === undefined;
+  const todos = estado.local.contactos;
+  const elegidos = todos.filter((c) => p.contactos?.includes(c.id)).map((c) => c.id);
   editar({
     titulo: nuevo ? "Agregar producto" : "Editar producto",
     campos: [
-      { id: "foto", tipo: "foto", texto: "Foto", valor: p.foto, obligatorio: true },
+      { id: "foto", tipo: "foto", texto: "Foto", valor: p.foto, entera: p.entera, forma: formaDe(estado.catalogo[s]), obligatorio: true, ayuda: "Al abrir el producto, la foto se ve entera." },
       { id: "nombre", tipo: "texto", texto: "Nombre", valor: p.nombre, obligatorio: true },
       { id: "detalle", tipo: "parrafo", texto: "Descripción", valor: p.detalle },
       { id: "precio", tipo: "texto", texto: "Precio", valor: p.precio, ayuda: "Si escribís solo el número, como 9000, se guarda como $9.000. También podés poner $25.000 la docena. Si queda vacío, la página dice “Consultar precio”." },
       { id: "gustos", tipo: "parrafo", texto: "Gustos", valor: (p.gustos || []).join("\n"), filas: 4, ayuda: "Uno por renglón. Si no tiene, dejalo vacío." },
       { id: "seccion", tipo: "lista", texto: "Sección", valor: s, opciones: { ...estado.catalogo.map((o) => o.titulo) } },
-      { id: "entera", tipo: "tilde", texto: "Mostrar la foto completa, sin recortar", valor: p.entera },
+      ...(todos.length ? [{ id: "contactos", tipo: "tildes", texto: "Contactos que aparecen en este producto", valor: elegidos.length ? elegidos : contactosDe(estado.catalogo[s]), opciones: Object.fromEntries(todos.map((c) => [c.id, nombreContacto(c)])), obligatorio: true, falta: "Elegí al menos un contacto para este producto." }] : []),
       { id: "destacado", tipo: "tilde", texto: "Destacar: ocupa el doble de ancho", valor: p.destacado },
     ],
-    guardar: ({ seccion, gustos, ...v }, fotosNuevas) => cambiar((d) => {
+    // Al pasar a otra sección cambia la forma del recuadro y, si no se eligieron a mano, los contactos
+    preparar: ({ seccion, contactos = [] }, { foto }) => {
+      const tildes = contactos.length === undefined ? [contactos] : [...contactos];
+      let aMano = elegidos.length > 0;
+      tildes.forEach((t) => t.addEventListener("change", () => { aMano = true; }));
+      seccion.addEventListener("change", () => {
+        const destino = estado.catalogo[seccion.value];
+        foto.cambiarForma(formaDe(destino));
+        if (!aMano) tildes.forEach((t) => { t.checked = contactosDe(destino).includes(t.value); });
+      });
+    },
+    guardar: ({ seccion, gustos, contactos = [], ...v }, fotosNuevas) => cambiar((d) => {
       const listo = limpiar({ ...p, ...v, precio: emprolijarPrecio(v.precio), gustos: renglones(gustos) });
       if (!listo.gustos.length) delete listo.gustos;
+      if (listo.foto !== p.foto) delete listo.entera;  // ahora eso lo dice el ajuste de la foto
       const destino = Number(seccion);
+      // Si son los mismos que los de la sección no se anotan: así siguen a la sección si cambia
+      if (contactos.join() === contactosDe(estado.catalogo[destino]).join()) delete listo.contactos;
+      else listo.contactos = contactos;
       if (!nuevo && destino === s) d.catalogo[s].productos[i] = listo;
       else {
         if (!nuevo) d.catalogo[s].productos.splice(i, 1);
@@ -314,8 +440,8 @@ const editarSeccion = (s) => {
       { id: "corto", tipo: "texto", texto: "Nombre corto para el menú", valor: o.corto, ayuda: "Opcional, si el título es largo." },
       { id: "marca", tipo: "texto", texto: "Marca", valor: o.marca, obligatorio: true },
       { id: "intro", tipo: "texto", texto: "Frase", valor: o.intro },
-      { id: "portada", tipo: "foto", texto: "Foto del botón de la entrada", valor: o.portada, obligatorio: true },
-      { id: "logo", tipo: "foto", texto: "Logo", valor: o.logo, obligatorio: true },
+      { id: "portada", tipo: "foto", texto: "Foto del botón de la entrada", valor: o.portada, forma: FORMA_PORTADA, obligatorio: true },
+      { id: "logo", tipo: "foto", texto: "Logo", valor: o.logo, forma: FORMA_LOGO, redonda: true, obligatorio: true },
       { id: "fondo", tipo: "lista", texto: "Color de fondo", valor: o.fondo, opciones: FONDOS },
       { id: "apaisada", tipo: "tilde", texto: "Fotos más anchas que altas", valor: o.apaisada },
     ],
@@ -338,7 +464,7 @@ const editarLocal = () => {
     campos: [
       { id: "nombre", tipo: "texto", texto: "Título de la entrada", valor: l.nombre, obligatorio: true },
       { id: "bajada", tipo: "parrafo", texto: "Frase de la entrada", valor: l.bajada, filas: 2 },
-      ...l.logos.map((valor, i) => ({ id: `logo${i}`, tipo: "foto", texto: `Logo ${i + 1}`, valor, obligatorio: true })),
+      ...l.logos.map((valor, i) => ({ id: `logo${i}`, tipo: "foto", texto: `Logo ${i + 1}`, valor, forma: FORMA_LOGO, redonda: true, obligatorio: true })),
       { id: "horarios", tipo: "parrafo", texto: "Horarios", valor: l.horarios },
       { id: "direccion", tipo: "parrafo", texto: "Dirección", valor: l.direccion },
       { id: "punto", tipo: "texto", texto: "Punto exacto en el mapa", valor: l.punto, ayuda: "Si el local se muda, borrá esto: el mapa va a buscar la dirección nueva." },
@@ -368,6 +494,8 @@ const enlaceDe = (red, texto, escrito) => {
   if (!/^https:\/\/[^\s]+\.[^\s]+$/.test(escrito)) throw new Error("Falta el link completo, que empieza con https://");
   return escrito;
 };
+// Cada contacto tiene un id para poder elegirlo en los productos
+const idNuevo = () => `c${crypto.randomUUID().slice(0, 8)}`;
 const editarContacto = (i) => {
   const nuevo = i === undefined;
   const c = estado.local.contactos[i] || { red: "WhatsApp", de: [], secciones: [] };
@@ -378,10 +506,10 @@ const editarContacto = (i) => {
       { id: "texto", tipo: "texto", texto: "Número o usuario", valor: c.texto, obligatorio: true },
       { id: "enlace", tipo: "texto", texto: "Link", valor: /^(Facebook|Otro)$/.test(c.red) ? c.enlace : "", ayuda: "Solo para Facebook u Otro. En los demás se arma solo." },
       { id: "de", tipo: "texto", texto: "De quién es", valor: c.de.join(", "), ayuda: "Si es de varios, separalos con comas." },
-      { id: "secciones", tipo: "tildes", texto: "Aparece en los productos de", valor: estado.catalogo.filter((s) => atiende(c, s)).map((s) => s.id), opciones: Object.fromEntries(estado.catalogo.map((s) => [s.id, s.titulo])) },
+      { id: "secciones", tipo: "tildes", texto: "Aparece en los productos de", ayuda: "Salvo en los productos donde elegiste los contactos a mano.", valor: estado.catalogo.filter((s) => atiende(c, s)).map((s) => s.id), opciones: Object.fromEntries(estado.catalogo.map((s) => [s.id, s.titulo])) },
     ],
     guardar: (v) => {
-      const listo = { ...v, enlace: enlaceDe(v.red, v.texto, v.enlace), de: v.de.split(",").map((t) => t.trim()).filter(Boolean) };
+      const listo = { id: c.id || idNuevo(), ...v, enlace: enlaceDe(v.red, v.texto, v.enlace), de: v.de.split(",").map((t) => t.trim()).filter(Boolean) };
       return cambiar((d) => {
         if (nuevo) d.local.contactos.push(listo);
         else d.local.contactos[i] = listo;
@@ -426,7 +554,7 @@ const dibujarPanel = () => {
       <div class="bloque-titulo"><h2>${seguro(s.titulo)}</h2>
         <div class="controles">${boton("seccion", "Editar sección", `data-s="${n}"`)}${boton("borrar-seccion", "Borrar", `data-s="${n}"${catalogo.length === 1 ? " disabled" : ""}`)}${flechas("mover-seccion", n, catalogo.length, s.titulo, `data-s="${n}"`)}</div></div>
       <ul class="filas">${s.productos.map((p, i) => `
-        <li><img ${fuente(p.foto)} alt=""><div><strong>${seguro(p.nombre)}</strong><span>${seguro(p.precio || "Consultar precio")}</span></div>
+        <li>${marco(p.foto, { entera: p.entera })}<div><strong>${seguro(p.nombre)}</strong><span>${seguro(p.precio || "Consultar precio")}</span></div>
           <div class="controles">${boton("producto", "Editar", `data-s="${n}" data-i="${i}"`)}${boton("borrar-producto", "Borrar", `data-s="${n}" data-i="${i}"`)}${flechas("mover-producto", i, s.productos.length, p.nombre, `data-s="${n}" data-i="${i}"`)}</div></li>`).join("")}
       </ul>
       ${boton("producto", "Agregar producto", `data-s="${n}"`, "")}
@@ -446,7 +574,13 @@ $("panel").addEventListener("click", (e) => {
     contacto: () => editarContacto(i),
     seccion: () => editarSeccion(s),
     producto: () => editarProducto(s, i),
-    "borrar-contacto": () => borrar(estado.local.contactos[i].texto, "Deja de aparecer en la página.", (d) => d.local.contactos.splice(i, 1)),
+    "borrar-contacto": () => borrar(estado.local.contactos[i].texto, "Deja de aparecer en la página.", (d) => {
+      const [{ id }] = d.local.contactos.splice(i, 1);
+      for (const p of d.catalogo.flatMap((x) => x.productos)) {
+        p.contactos = p.contactos?.filter((c) => c !== id);
+        if (!p.contactos?.length) delete p.contactos;
+      }
+    }),
     "borrar-seccion": () => borrar(seccion.titulo, `Se borra la sección con sus ${seccion.productos.length} productos.`, (d) => d.catalogo.splice(s, 1)),
     "borrar-producto": () => borrar(seccion.productos[i].nombre, "Deja de aparecer en la página.", (d) => d.catalogo[s].productos.splice(i, 1)),
     "mover-contacto": () => cambiarYa((d) => mover(d.local.contactos, i, paso), "Orden guardado."),
@@ -466,6 +600,7 @@ const abrirPanel = async () => {
   const llave = await permiso();
   const [actual, previo] = await Promise.all([leerCatalogo("actual"), leerCatalogo("anterior", llave)]);
   estado = actual?.datos || structuredClone(DATOS);  // la primera vez arranca con lo que ya tiene la página
+  estado.local.contactos.forEach((c) => { c.id ??= idNuevo(); });  // los de antes no tenían; se guarda con el próximo cambio
   version = actual?.version;
   anterior = previo?.datos;
   $("entrada").hidden = true;

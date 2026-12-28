@@ -17,7 +17,7 @@
 .filas { list-style: none; margin: 14px 0; border-top: 1px solid var(--rosa-2); }
 .filas li { display: grid; grid-template-columns: 64px 1fr auto; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--rosa-2); }
 .filas.sin-foto li { grid-template-columns: 1fr auto; }
-.filas img { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; background: var(--rosa-1); }
+.filas .marco { width: 64px; height: 64px; border-radius: 10px; }
 .filas strong { display: block; line-height: 1.25; }
 .filas span { color: var(--suave); font-size: 0.95rem; }
 
@@ -31,17 +31,27 @@ label, .campo { display: grid; gap: 5px; font-weight: 700; }
 textarea { resize: vertical; }
 .tilde { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 500; }
 .tilde input { width: 22px; height: 22px; flex: none; accent-color: var(--frambuesa); }
-.campo-foto { display: flex; align-items: center; gap: 14px; }
-.campo-foto img { width: 120px; height: 110px; flex: none; border-radius: 12px; object-fit: contain; background: var(--rosa-1); }
+.campo-foto { display: grid; justify-items: start; gap: 10px; }
+.vistas { display: flex; align-items: flex-end; gap: 14px; max-width: 100%; }
+.vistas figure { min-width: 0; margin: 0; }
+.vistas figcaption { margin-top: 4px; color: var(--suave); font-weight: 400; font-size: 0.85rem; }
+.vistas .marco { width: 88px; border: 2px solid var(--rosa-3); border-radius: 12px; background: #fbf3f4; }
+.vistas .lienzo { width: min(250px, 58vw); border-color: var(--frambuesa); cursor: grab; touch-action: none; user-select: none; }
+.vistas .lienzo:active { cursor: grabbing; }
+.vistas .lienzo:focus-visible { outline: 3px solid var(--frambuesa); outline-offset: 2px; }
+.vistas .redonda { border-radius: 50%; }
+.vistas .lienzo.redonda { width: min(180px, 48vw); }
+.vistas img { pointer-events: none; }
+.tamano { display: grid; gap: 4px; width: min(352px, 100%); }
+.tamano input[type=range] { min-height: 36px; margin: 0; padding: 0; border: 0; accent-color: var(--frambuesa); cursor: pointer; }
 .campo-foto .boton { position: relative; overflow: hidden; }
-.campo-foto input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.campo-foto input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .campo-foto .boton:focus-within { outline: 3px solid var(--frambuesa); outline-offset: 2px; }
 .error { color: #b00020; font-weight: 700; }
 .error:empty { display: none; }
 
 html:has(.editor[open]) { overflow: hidden; }
 .editor { width: min(560px, 100% - 20px); max-width: none; max-height: calc(100dvh - 20px); padding: 0; border: 3px solid var(--frambuesa); border-radius: 20px; background: #fff; color: var(--tinta); }
-.editor::backdrop { background: rgb(79 27 50 / 0.55); }
 .editor form { display: grid; gap: 14px; padding: 20px 20px 0; }
 .campos { display: grid; gap: 16px; }
 .pie-editor { position: sticky; bottom: 0; display: flex; justify-content: flex-end; gap: 10px; padding: 12px 0 16px; background: #fff; }

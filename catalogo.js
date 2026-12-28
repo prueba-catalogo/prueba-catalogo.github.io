@@ -5,14 +5,14 @@ const enlace = (url, texto) => `<a href="${seguro(url)}">${seguro(texto)}</a>`;
 const fila = (titulo, valor) => `<div><dt>${seguro(titulo)}</dt><dd>${valor}</dd></div>`;
 const canal = (c, titulo, url = c.enlace) =>
   `<a class="canal" href="${seguro(url)}" target="_blank" rel="noopener"><strong>${seguro(titulo)}</strong>${seguro(c.texto)}</a>`;
+const tituloDe = (c) => (c.de.length ? `${c.red} de ${c.de.join(" y ")}` : c.red);
 const pendiente = (texto) => `<span class="pendiente">${texto}</span>`;
 
-const foto = (p) => `<img ${fuente(p.foto)} alt="${seguro(p.nombre)}" loading="lazy">`;
 const precio = (p) => `<p class="precio">${p.precio ? seguro(p.precio) : pendiente("Consultar precio")}</p>`;
 
 const producto = (p) => `
   <li${p.destacado ? ' class="destacado"' : ""}>
-    <div class="imagen${p.entera ? " entera" : ""}">${foto(p)}</div>
+    ${marco(p.foto, { clase: "imagen", alt: p.nombre, entera: p.entera })}
     <div class="datos">
       <h3><button type="button" class="abrir" aria-haspopup="dialog">${seguro(p.nombre)}</button></h3>
       <p>${seguro(p.detalle)}</p>
@@ -23,7 +23,7 @@ const producto = (p) => `
 // Botón grande con foto que lleva a una sección
 const acceso = (s) => `
   <a class="acceso" href="#${s.id}">
-    <img ${fuente(s.portada)} alt="">
+    ${marco(s.portada, { carga: "eager" })}
     <span><strong>${seguro(s.titulo)}</strong>${seguro(s.intro)}</span>
   </a>`;
 
@@ -31,7 +31,7 @@ const seccion = (s) => `
   <section class="categoria${s.apaisada ? " apaisada" : ""}" id="${s.id}">
     <div class="ancho">
       <div class="encabezado">
-        <img ${fuente(s.logo)} alt="Logo de ${seguro(s.marca)}">
+        ${marco(s.logo, { alt: `Logo de ${s.marca}` })}
         <div>
           <p class="de">${seguro(s.marca)}</p>
           <h2 tabindex="-1">${seguro(s.titulo)}</h2>
@@ -48,13 +48,13 @@ const dibujar = (datos) => {
   ({ local: LOCAL, catalogo: CATALOGO } = datos);
   document.querySelectorAll("[data-dato]").forEach((el) => { el.textContent = LOCAL[el.dataset.dato]; });
   document.title = `Catálogo | ${LOCAL.nombre}`;
-  document.getElementById("logos").innerHTML = LOCAL.logos.map((l) => `<img ${fuente(l)} alt="" width="500" height="500">`).join("");
+  document.getElementById("logos").innerHTML = LOCAL.logos.map((l) => marco(l, { carga: "eager" })).join("");
   document.querySelectorAll(".barra nav a:not(:last-child)").forEach((a) => a.remove());
   document.querySelector(".barra nav").insertAdjacentHTML("afterbegin", CATALOGO.map((s) => enlace(`#${s.id}`, s.corto || s.titulo)).join(""));
   document.getElementById("accesos").innerHTML = CATALOGO.map(acceso).join("");
   document.getElementById("catalogo").innerHTML = CATALOGO.map(seccion).join("");
   document.getElementById("datos-contacto").innerHTML =
-    LOCAL.contactos.map((c) => canal(c, c.de.length ? `${c.red} de ${c.de.join(" y ")}` : c.red)).join("");
+    LOCAL.contactos.map((c) => canal(c, tituloDe(c))).join("");
 
   const lugar = encodeURIComponent(LOCAL.punto || LOCAL.direccion);
   document.getElementById("datos-local").innerHTML =
@@ -70,7 +70,26 @@ const dibujar = (datos) => {
     : "";
   mostrar();
   cargarFotos();
+  cuandoPuedas(() => CATALOGO.forEach((s) => adelantar(s.id, 4)));
 };
+
+// Trae las fotos de una sección antes de que entren, para que ya estén listas.
+// Al quedar libre el navegador se piden las primeras de cada una; al tocar un botón, las demás.
+const cuandoPuedas = (tarea) => (self.requestIdleCallback ? requestIdleCallback(tarea, { timeout: 3000 }) : setTimeout(tarea, 800));
+const adelantar = (id, cuantas) => {
+  if (navigator.connection?.saveData) return;
+  const fotosSeccion = [...document.querySelectorAll(".categoria")].find((el) => el.id === id)?.querySelectorAll(".encabezado img, .imagen img") || [];
+  for (const img of [...fotosSeccion].slice(0, cuantas && cuantas + 1)) {
+    img.loading = "eager";
+    if (img.dataset.nube && img.getAttribute("src") === VACIA) ponerFoto(img);
+  }
+};
+for (const gesto of ["pointerover", "pointerdown", "focusin"]) {
+  document.addEventListener(gesto, (e) => {
+    const destino = e.target.closest?.('a[href^="#"]');
+    if (destino) adelantar(destino.hash.slice(1));
+  }, { passive: true });
+}
 
 // Pantallas: la entrada, una por sección y la de contacto. La dirección (#miga, #comida...) dice cuál se ve.
 const mostrar = () => {
@@ -88,10 +107,15 @@ const mostrar = () => {
     else a.removeAttribute("aria-current");
   });
 };
-window.addEventListener("hashchange", () => {
+const entrar = () => {
   mostrar();
   window.scrollTo({ top: 0, behavior: "instant" });
   document.querySelector(".categoria:not([hidden]) h2")?.focus({ preventScroll: true });
+};
+// Pasa de una pantalla a otra con un fundido. Si el navegador no lo tiene, cambia directo.
+window.addEventListener("hashchange", () => {
+  if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return entrar();
+  document.startViewTransition(entrar).ready.catch(() => {});  // falla si tocan otra sección en el medio: no importa
 });
 
 // Ventana de cada producto
@@ -103,17 +127,19 @@ const contenido = document.getElementById("ventana-contenido");
 let volviendo = false;
 const anotar = () => history.pushState({ ventana: true }, "");
 
-const contacto = (c, p) => {
+const contacto = (c, p, titulo) => {
   const mensaje = c.red === "WhatsApp" ? `?text=${encodeURIComponent(`¡Hola! Quería consultar por: ${p.nombre}`)}` : "";
-  return canal(c, c.red, c.enlace + mensaje);
+  return canal(c, titulo, c.enlace + mensaje);
 };
 
 const abrir = (p, seccion) => {
-  const propios = LOCAL.contactos.filter((c) => atiende(c, seccion));
+  // Primero los contactos elegidos en el producto; si no tiene, los de su sección
+  const elegidos = LOCAL.contactos.filter((c) => p.contactos?.includes(c.id));
+  const propios = elegidos.length ? elegidos : LOCAL.contactos.filter((c) => atiende(c, seccion));
   const contactos = propios.length ? propios : LOCAL.contactos;
   contenido.innerHTML = `
     <div class="ficha">
-      <div class="ficha-foto">${foto(p)}</div>
+      <div class="ficha-foto"><img ${fuente(p.foto, true)} alt="${seguro(p.nombre)}"></div>
       <div class="ficha-datos">
         <h2 id="ventana-titulo">${seguro(p.nombre)}</h2>
         <p>${seguro(p.detalle)}</p>
@@ -122,9 +148,9 @@ const abrir = (p, seccion) => {
       </div>
     </div>
     <div class="ficha-contacto">
-      <h3>Contacto de ${seguro(seccion.marca)}</h3>
+      <h3>Contacto${elegidos.length ? "" : ` de ${seguro(seccion.marca)}`}</h3>
       <p>Escribinos para pedirlo o consultar.</p>
-      ${contactos.map((c) => contacto(c, p)).join("")}
+      ${contactos.map((c) => contacto(c, p, elegidos.length ? tituloDe(c) : c.red)).join("")}
     </div>`;
   cargarFotos(contenido);
   ventana.showModal();
