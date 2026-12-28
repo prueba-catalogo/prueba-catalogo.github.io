@@ -51,10 +51,17 @@ const permiso = async () => {
   return sesion.permiso;
 };
 
+// Quién es: sale del permiso que da Firebase
+const quienSoy = (llave) => {
+  const { user_id: uid, email } = JSON.parse(atob(llave.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+  return { uid, email };
+};
+
 const cerrarSesion = (motivo = "") => {
   sesion = null;
   localStorage.removeItem("sesion");
-  if ($("editor").open) $("editor").close();
+  for (const id of ["editor", "historial"]) if ($(id).open) $(id).close();
+  $("historial-lista").innerHTML = "";
   $("panel").innerHTML = "";
   $("acciones").hidden = true;
   $("entrada").hidden = false;
@@ -102,10 +109,12 @@ const fotosDe = (datos) => new Set((JSON.stringify(datos ?? null).match(/"nube:[
 const nombre = (ruta) => `${DOCUMENTOS}/${ruta}`;
 
 let guardando = false;
-const guardar = async (nuevo, fotosNuevas = {}) => {
+const guardar = async (nuevo, anotacion, fotosNuevas = {}) => {
   if (guardando) throw new Error("Esperá a que termine de guardar el cambio anterior.");
   guardando = true;
   try {
+    const llave = await permiso();
+    const yo = quienSoy(llave);
     const documento = (cual, datos) => ({ update: { name: nombre(`catalogo/${cual}`), fields: { json: { stringValue: JSON.stringify(datos) } } } });
     // Se conservan las fotos del catálogo nuevo y del anterior, para poder deshacer
     const enUso = new Set([...fotosDe(nuevo), ...fotosDe(estado)]);
@@ -114,8 +123,14 @@ const guardar = async (nuevo, fotosNuevas = {}) => {
       documento("anterior", estado),
       ...Object.entries(fotosNuevas).map(([id, datos]) => ({ update: { name: nombre(`fotos/${id}`), fields: { datos: { stringValue: datos } } } })),
       ...[...fotosDe(anterior)].filter((id) => !enUso.has(id)).map((id) => ({ delete: nombre(`fotos/${id}`) })),
+      // Se anota junto con el cambio: o se guardan los dos o ninguno. La hora la pone Firebase.
+      {
+        update: { name: nombre(`historial/${crypto.randomUUID()}`), fields: { uid: { stringValue: yo.uid }, email: { stringValue: yo.email }, que: { stringValue: anotacion.slice(0, 1000) } } },
+        updateTransforms: [{ fieldPath: "fecha", setToServerValue: "REQUEST_TIME" }],
+        currentDocument: { exists: false },
+      },
     ];
-    const r = await pedir(`${FIRESTORE}${DOCUMENTOS}:commit`, JSON.stringify({ writes }), { ...json, Authorization: `Bearer ${await permiso()}` });
+    const r = await pedir(`${FIRESTORE}${DOCUMENTOS}:commit`, JSON.stringify({ writes }), { ...json, Authorization: `Bearer ${llave}` });
     version = r.writeResults[0].updateTime;
     anterior = estado;
     estado = nuevo;
@@ -132,11 +147,13 @@ const guardar = async (nuevo, fotosNuevas = {}) => {
   }
 };
 
-// Aplica un cambio sobre una copia: si falla al guardar, no se pierde nada
-const cambiar = async (accion, mensaje, fotosNuevas) => {
+// Aplica un cambio sobre una copia: si falla al guardar, no se pierde nada.
+// "anotacion" es lo que queda en el historial; si viene vacía es que no se cambió nada.
+const cambiar = async (accion, mensaje, anotacion, fotosNuevas) => {
+  if (!anotacion) return avisar("No había cambios para guardar.");
   const copia = structuredClone(estado);
   accion(copia);
-  await guardar(copia, fotosNuevas);
+  await guardar(copia, anotacion, fotosNuevas);
   avisar(mensaje);
 };
 const cambiarYa = async (...cambio) => {
@@ -147,6 +164,58 @@ const cambiarYa = async (...cambio) => {
     else avisar(e.message);
   }
 };
+
+/* ---------- Historial ---------- */
+// Nombra lo que cambió entre dos versiones de un producto, sección o contacto: "precio ($9.000 → $10.000), foto"
+const diferencias = (antes, despues, nombres) => Object.entries(nombres).flatMap(([campo, texto]) => {
+  const [a, b] = [antes[campo] || "", despues[campo] || ""];
+  if (JSON.stringify(a) === JSON.stringify(b)) return [];
+  if (campo === "precio") return `${texto} (${a || "sin precio"} → ${b || "sin precio"})`;
+  if (campo === "nombre" || campo === "titulo") return `${texto} (antes “${a}”)`;
+  const soloAjuste = /^(foto|portada|logo)/.test(campo) && partirFoto(a).archivo === partirFoto(b).archivo;
+  return soloAjuste ? `ajuste de ${texto}` : texto;
+}).join(", ");
+const anotarEdicion = (que, cambios) => cambios && `Se editó ${que}: ${cambios}`;
+
+const POR_PAGINA = 30;
+let ultimaFecha;
+const traerHistorial = async () => {
+  const llave = await permiso();
+  const yo = quienSoy(llave);
+  const consulta = { from: [{ collectionId: "historial" }], orderBy: [{ field: { fieldPath: "fecha" }, direction: "DESCENDING" }], limit: POR_PAGINA };
+  if (ultimaFecha) consulta.startAt = { values: [{ timestampValue: ultimaFecha }], before: false };
+  const filas = (await pedir(`${FIRESTORE}${DOCUMENTOS}:runQuery`, JSON.stringify({ structuredQuery: consulta }), { ...json, Authorization: `Bearer ${llave}` }))
+    .filter((r) => r.document).map((r) => r.document.fields);
+  if (filas.length) ultimaFecha = filas.at(-1).fecha.timestampValue;
+  $("historial-lista").insertAdjacentHTML("beforeend", filas.map((f) => {
+    const cuando = new Date(f.fecha.timestampValue).toLocaleString("es-AR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
+    return `<li><strong>${seguro(f.que.stringValue)}</strong><span>${seguro(cuando)} · ${seguro(f.email.stringValue)}${f.uid.stringValue === yo.uid ? " (vos)" : ""}</span></li>`;
+  }).join(""));
+  $("historial-mas").hidden = filas.length < POR_PAGINA;
+  $("historial-estado").textContent = $("historial-lista").children.length ? "" : "Todavía no hay cambios anotados. Aparecen acá desde el próximo guardado.";
+};
+const mostrarHistorial = async () => {
+  $("historial-mas").disabled = true;
+  $("historial-estado").textContent = "Cargando…";
+  try {
+    await traerHistorial();
+  } catch (e) {
+    if (e instanceof SinSesion) return cerrarSesion(e.message);
+    $("historial-estado").textContent = e.codigo ? "No se pudo cargar el historial. Probá de nuevo en un rato." : e.message;
+  } finally {
+    $("historial-mas").disabled = false;
+  }
+};
+$("ver-historial").addEventListener("click", () => {
+  if ($("historial").open) return;
+  ultimaFecha = undefined;
+  $("historial-lista").innerHTML = "";
+  $("historial-mas").hidden = true;
+  $("historial").showModal();
+  mostrarHistorial();
+});
+$("historial-mas").addEventListener("click", mostrarHistorial);
+$("historial-cerrar").addEventListener("click", () => $("historial").close());
 
 /* ---------- Fotos ---------- */
 const achicar = async (archivo) => {
@@ -412,7 +481,7 @@ const editarProducto = (s, i) => {
         if (!aMano) tildes.forEach((t) => { t.checked = contactosDe(destino).includes(t.value); });
       });
     },
-    guardar: ({ seccion, gustos, contactos = [], ...v }, fotosNuevas) => cambiar((d) => {
+    guardar: ({ seccion, gustos, contactos = [], ...v }, fotosNuevas) => {
       const listo = limpiar({ ...p, ...v, precio: emprolijarPrecio(v.precio), gustos: renglones(gustos) });
       if (!listo.gustos.length) delete listo.gustos;
       if (listo.foto !== p.foto) delete listo.entera;  // ahora eso lo dice el ajuste de la foto
@@ -420,12 +489,20 @@ const editarProducto = (s, i) => {
       // Si son los mismos que los de la sección no se anotan: así siguen a la sección si cambia
       if (contactos.join() === contactosDe(estado.catalogo[destino]).join()) delete listo.contactos;
       else listo.contactos = contactos;
-      if (!nuevo && destino === s) d.catalogo[s].productos[i] = listo;
-      else {
-        if (!nuevo) d.catalogo[s].productos.splice(i, 1);
-        d.catalogo[destino].productos.push(listo);
-      }
-    }, nuevo ? "Producto agregado. Ya se ve en la página." : "Producto guardado. Ya se ve en la página.", fotosNuevas),
+      const lugar = estado.catalogo[destino].titulo;
+      const cambios = [
+        diferencias(p, listo, { nombre: "nombre", detalle: "descripción", precio: "precio", foto: "foto", gustos: "gustos", contactos: "contactos", destacado: "destacado" }),
+        destino !== s && `pasó de ${estado.catalogo[s].titulo} a ${lugar}`,
+      ].filter(Boolean).join(", ");
+      return cambiar((d) => {
+        if (!nuevo && destino === s) d.catalogo[s].productos[i] = listo;
+        else {
+          if (!nuevo) d.catalogo[s].productos.splice(i, 1);
+          d.catalogo[destino].productos.push(listo);
+        }
+      }, nuevo ? "Producto agregado. Ya se ve en la página." : "Producto guardado. Ya se ve en la página.",
+      nuevo ? `Se agregó el producto “${listo.nombre}” en ${lugar}` : anotarEdicion(`el producto “${listo.nombre}”`, cambios), fotosNuevas);
+    },
   });
 };
 
@@ -445,14 +522,18 @@ const editarSeccion = (s) => {
       { id: "fondo", tipo: "lista", texto: "Color de fondo", valor: o.fondo, opciones: FONDOS },
       { id: "apaisada", tipo: "tilde", texto: "Fotos más anchas que altas", valor: o.apaisada },
     ],
-    guardar: (v, fotosNuevas) => cambiar((d) => {
-      // Los contactos quedan atados a la sección y no a la marca, así se puede cambiar la marca sin perderlos
-      for (const c of d.local.contactos) c.secciones ??= d.catalogo.filter((x) => atiende(c, x)).map((x) => x.id);
+    guardar: (v, fotosNuevas) => {
       const lista = limpiar({ ...o, ...v });
       if (!lista.corto) delete lista.corto;
-      if (nuevo) d.catalogo.push(lista);
-      else d.catalogo[s] = lista;
-    }, nuevo ? "Sección agregada. Ahora elegí en Contactos quién la atiende." : "Sección guardada. Ya se ve en la página.", fotosNuevas),
+      const cambios = diferencias(o, lista, { titulo: "título", corto: "nombre corto", marca: "marca", intro: "frase", portada: "foto del botón", logo: "logo", fondo: "color de fondo", apaisada: "forma de las fotos" });
+      return cambiar((d) => {
+        // Los contactos quedan atados a la sección y no a la marca, así se puede cambiar la marca sin perderlos
+        for (const c of d.local.contactos) c.secciones ??= d.catalogo.filter((x) => atiende(c, x)).map((x) => x.id);
+        if (nuevo) d.catalogo.push(lista);
+        else d.catalogo[s] = lista;
+      }, nuevo ? "Sección agregada. Ahora elegí en Contactos quién la atiende." : "Sección guardada. Ya se ve en la página.",
+      nuevo ? `Se creó la sección “${lista.titulo}”` : anotarEdicion(`la sección “${lista.titulo}”`, cambios), fotosNuevas);
+    },
   });
 };
 
@@ -469,11 +550,13 @@ const editarLocal = () => {
       { id: "direccion", tipo: "parrafo", texto: "Dirección", valor: l.direccion },
       { id: "punto", tipo: "texto", texto: "Punto exacto en el mapa", valor: l.punto, ayuda: "Si el local se muda, borrá esto: el mapa va a buscar la dirección nueva." },
     ],
-    guardar: (v, fotosNuevas) => cambiar((d) => {
+    guardar: (v, fotosNuevas) => {
       const logos = l.logos.map((_, i) => v[`logo${i}`]);
       const { nombre: titulo, bajada, horarios, direccion, punto } = v;
-      Object.assign(d.local, { nombre: titulo, bajada, horarios, direccion, punto, logos });
-    }, "Datos guardados. Ya se ven en la página.", fotosNuevas),
+      const datos = { nombre: titulo, bajada, horarios, direccion, punto, logos };
+      const cambios = diferencias(l, datos, { nombre: "título", bajada: "frase", logos: "logos", horarios: "horarios", direccion: "dirección", punto: "punto del mapa" });
+      return cambiar((d) => Object.assign(d.local, datos), "Datos guardados. Ya se ven en la página.", cambios && `Se editaron los datos generales: ${cambios}`, fotosNuevas);
+    },
   });
 };
 
@@ -510,20 +593,22 @@ const editarContacto = (i) => {
     ],
     guardar: (v) => {
       const listo = { id: c.id || idNuevo(), ...v, enlace: enlaceDe(v.red, v.texto, v.enlace), de: v.de.split(",").map((t) => t.trim()).filter(Boolean) };
+      const antes = { ...c, secciones: estado.catalogo.filter((s) => atiende(c, s)).map((s) => s.id) };
+      const cambios = diferencias(antes, listo, { red: "tipo", texto: "número o usuario", enlace: "link", de: "de quién es", secciones: "secciones donde aparece" });
       return cambiar((d) => {
         if (nuevo) d.local.contactos.push(listo);
         else d.local.contactos[i] = listo;
-      }, "Contacto guardado. Ya se ve en la página.");
+      }, "Contacto guardado. Ya se ve en la página.", nuevo ? `Se agregó el contacto ${nombreContacto(listo)}` : anotarEdicion(`el contacto ${nombreContacto(listo)}`, cambios));
     },
   });
 };
 
 /* ---------- Borrar y ordenar ---------- */
-const borrar = (que, aviso, accion) => editar({
+const borrar = (que, aviso, anotacion, accion) => editar({
   titulo: `¿Borrar “${que}”?`,
   boton: "Borrar",
   campos: [{ tipo: "aviso", texto: `${aviso} Si te equivocás, podés tocar “Deshacer” antes de hacer otro cambio.` }],
-  guardar: () => cambiar(accion, "Borrado."),
+  guardar: () => cambiar(accion, "Borrado.", anotacion),
 });
 const mover = (lista, i, paso) => { lista.splice(i + paso, 0, lista.splice(i, 1)[0]); };
 
@@ -574,25 +659,25 @@ $("panel").addEventListener("click", (e) => {
     contacto: () => editarContacto(i),
     seccion: () => editarSeccion(s),
     producto: () => editarProducto(s, i),
-    "borrar-contacto": () => borrar(estado.local.contactos[i].texto, "Deja de aparecer en la página.", (d) => {
+    "borrar-contacto": () => borrar(estado.local.contactos[i].texto, "Deja de aparecer en la página.", `Se borró el contacto ${nombreContacto(estado.local.contactos[i])}`, (d) => {
       const [{ id }] = d.local.contactos.splice(i, 1);
       for (const p of d.catalogo.flatMap((x) => x.productos)) {
         p.contactos = p.contactos?.filter((c) => c !== id);
         if (!p.contactos?.length) delete p.contactos;
       }
     }),
-    "borrar-seccion": () => borrar(seccion.titulo, `Se borra la sección con sus ${seccion.productos.length} productos.`, (d) => d.catalogo.splice(s, 1)),
-    "borrar-producto": () => borrar(seccion.productos[i].nombre, "Deja de aparecer en la página.", (d) => d.catalogo[s].productos.splice(i, 1)),
-    "mover-contacto": () => cambiarYa((d) => mover(d.local.contactos, i, paso), "Orden guardado."),
-    "mover-seccion": () => cambiarYa((d) => mover(d.catalogo, s, paso), "Orden guardado."),
-    "mover-producto": () => cambiarYa((d) => mover(d.catalogo[s].productos, i, paso), "Orden guardado."),
+    "borrar-seccion": () => borrar(seccion.titulo, `Se borra la sección con sus ${seccion.productos.length} productos.`, `Se borró la sección “${seccion.titulo}” con ${seccion.productos.length} productos`, (d) => d.catalogo.splice(s, 1)),
+    "borrar-producto": () => borrar(seccion.productos[i].nombre, "Deja de aparecer en la página.", `Se borró el producto “${seccion.productos[i].nombre}” de ${seccion.titulo}`, (d) => d.catalogo[s].productos.splice(i, 1)),
+    "mover-contacto": () => cambiarYa((d) => mover(d.local.contactos, i, paso), "Orden guardado.", "Se cambió el orden de los contactos"),
+    "mover-seccion": () => cambiarYa((d) => mover(d.catalogo, s, paso), "Orden guardado.", "Se cambió el orden de las secciones"),
+    "mover-producto": () => cambiarYa((d) => mover(d.catalogo[s].productos, i, paso), "Orden guardado.", `Se cambió el orden de los productos de ${seccion.titulo}`),
   })[tocado.dataset.accion]();
 });
 $("deshacer").addEventListener("click", () => editar({
   titulo: "¿Deshacer el último cambio?",
   boton: "Deshacer",
   campos: [{ tipo: "aviso", texto: "La página vuelve a quedar como estaba antes del último cambio guardado." }],
-  guardar: async () => { await guardar(structuredClone(anterior)); avisar("Listo, volvió a como estaba antes."); },
+  guardar: async () => { await guardar(structuredClone(anterior), "Se deshizo el último cambio"); avisar("Listo, volvió a como estaba antes."); },
 }));
 
 /* ---------- Inicio ---------- */

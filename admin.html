@@ -9,13 +9,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@400;500;700&display=swap">
   <link rel="stylesheet" href="estilos.css?v=25">
-  <link rel="stylesheet" href="admin.css?v=25">
+  <link rel="stylesheet" href="admin.css?v=26">
 </head>
 <body class="admin">
   <header class="barra">
     <span class="marca">Administrar</span>
     <div class="acciones" id="acciones" hidden>
       <a class="boton claro" href="./" target="_blank">Ver la página</a>
+      <button type="button" class="boton claro" id="ver-historial">Historial</button>
       <button type="button" class="boton claro" id="deshacer" hidden>Deshacer</button>
       <button type="button" class="boton claro" id="salir">Salir</button>
     </div>
@@ -45,10 +46,20 @@
       </div>
     </form>
   </dialog>
+
+  <dialog class="editor" id="historial" aria-labelledby="historial-titulo">
+    <div class="historial">
+      <h2 id="historial-titulo">Historial de cambios</h2>
+      <ul class="filas sin-foto" id="historial-lista"></ul>
+      <p class="intro" role="status" id="historial-estado"></p>
+      <button type="button" class="boton claro" id="historial-mas" hidden>Ver más</button>
+      <div class="pie-editor"><button type="button" class="boton" id="historial-cerrar">Cerrar</button></div>
+    </div>
+  </dialog>
   <p class="aviso" id="aviso" role="status"></p>
 
   <script src="nube.js?v=25"></script>
   <script src="datos.js?v=25"></script>
-  <script src="admin.js?v=25"></script>
+  <script src="admin.js?v=26"></script>
 </body>
 </html>
