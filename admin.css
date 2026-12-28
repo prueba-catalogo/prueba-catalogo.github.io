@@ -1,0 +1,59 @@
+/* Panel de administrador. Usa los colores y las letras de estilos.css */
+.admin main { width: min(860px, 100% - 24px); padding-block: 20px 90px; }
+.acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+.boton { min-height: 44px; padding: 8px 18px; border: 2px solid var(--frambuesa); border-radius: 99px; background: var(--frambuesa); color: #fff; font: 700 0.95rem/1.2 var(--texto); text-decoration: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.boton:hover { background: var(--tinta); border-color: var(--tinta); }
+.boton.claro { background: #fff; color: var(--frambuesa); }
+.boton.claro:hover { background: var(--rosa-2); border-color: var(--frambuesa); }
+.boton:disabled { opacity: 0.45; cursor: default; }
+.boton:focus-visible { border-radius: 99px; }
+.mover { width: 44px; padding: 0; font-size: 1.1rem; }
+.enlace { min-height: 44px; border: 0; background: none; color: var(--frambuesa); font: 500 0.95rem var(--texto); text-decoration: underline; cursor: pointer; }
+
+.bloque { margin-bottom: 20px; padding: 18px; border: 3px solid var(--frambuesa); border-radius: 20px; background: #fff; box-shadow: 0 6px 16px rgb(79 27 50 / 0.18); }
+.bloque-titulo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.bloque h2 { font-size: 1.5rem; }
+.controles { display: flex; flex-wrap: wrap; gap: 6px; }
+.filas { list-style: none; margin: 14px 0; border-top: 1px solid var(--rosa-2); }
+.filas li { display: grid; grid-template-columns: 64px 1fr auto; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--rosa-2); }
+.filas.sin-foto li { grid-template-columns: 1fr auto; }
+.filas img { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; background: var(--rosa-1); }
+.filas strong { display: block; line-height: 1.25; }
+.filas span { color: var(--suave); font-size: 0.95rem; }
+
+.entrada { display: grid; gap: 14px; max-width: 400px; margin: 6vh auto 0; padding: 24px; }
+.admin h1 { font-size: 1.9rem; }
+label, .campo { display: grid; gap: 5px; font-weight: 700; }
+.ayuda { color: var(--suave); font-weight: 400; font-size: 0.9rem; line-height: 1.35; }
+/* 16px como mínimo: con menos, el iPhone agranda la página al escribir */
+.admin :is(input:not([type=checkbox], [type=file]), textarea, select) { width: 100%; min-height: 44px; padding: 9px 12px; border: 2px solid var(--rosa-3); border-radius: 12px; background: #fff; color: var(--tinta); font: 400 1rem/1.4 var(--texto); }
+.admin :is(input, textarea, select):focus-visible { outline: 3px solid var(--frambuesa); outline-offset: 1px; }
+textarea { resize: vertical; }
+.tilde { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 500; }
+.tilde input { width: 22px; height: 22px; flex: none; accent-color: var(--frambuesa); }
+.campo-foto { display: flex; align-items: center; gap: 14px; }
+.campo-foto img { width: 120px; height: 110px; flex: none; border-radius: 12px; object-fit: contain; background: var(--rosa-1); }
+.campo-foto .boton { position: relative; overflow: hidden; }
+.campo-foto input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.campo-foto .boton:focus-within { outline: 3px solid var(--frambuesa); outline-offset: 2px; }
+.error { color: #b00020; font-weight: 700; }
+.error:empty { display: none; }
+
+html:has(.editor[open]) { overflow: hidden; }
+.editor { width: min(560px, 100% - 20px); max-width: none; max-height: calc(100dvh - 20px); padding: 0; border: 3px solid var(--frambuesa); border-radius: 20px; background: #fff; color: var(--tinta); }
+.editor::backdrop { background: rgb(79 27 50 / 0.55); }
+.editor form { display: grid; gap: 14px; padding: 20px 20px 0; }
+.campos { display: grid; gap: 16px; }
+.pie-editor { position: sticky; bottom: 0; display: flex; justify-content: flex-end; gap: 10px; padding: 12px 0 16px; background: #fff; }
+
+.aviso { position: fixed; left: 50%; bottom: 20px; z-index: 3; width: max-content; max-width: calc(100% - 24px); padding: 12px 20px; border-radius: 16px; background: var(--tinta); color: #fff; font-weight: 500; transform: translateX(-50%); }
+.aviso:empty { display: none; }
+
+@media (max-width: 720px) {
+  .admin .barra { flex-wrap: wrap; }
+  .acciones .boton { padding: 8px 13px; }
+  .bloque { padding: 14px; border-radius: 18px; }
+  .filas li { grid-template-columns: 64px 1fr; }
+  .filas.sin-foto li { grid-template-columns: 1fr; }
+  .filas .controles { grid-column: 1 / -1; }
+}

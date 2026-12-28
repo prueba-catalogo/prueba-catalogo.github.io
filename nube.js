@@ -1,0 +1,60 @@
+// Conexión con la base de datos (Firebase). La usan la página y el panel de administrador.
+// La clave web de Firebase es pública por diseño: lo que protege los datos son las reglas de firestore.rules.
+const NUBE = { proyecto: "prueba-catalogo-af7dc", clave: "AIzaSyDVzXzZVF4pvG2T37mYrbrDqkhfpvavXQY" };
+
+const FIRESTORE = "https://firestore.googleapis.com/v1/";
+const DOCUMENTOS = `projects/${NUBE.proyecto}/databases/(default)/documents`;
+
+const seguro = (texto) => String(texto ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+// Devuelve el documento, o null si todavía no existe
+const leerDocumento = async (ruta, permiso) => {
+  const r = await fetch(`${FIRESTORE}${DOCUMENTOS}/${ruta}?key=${NUBE.clave}`, {
+    cache: "no-store",
+    headers: permiso ? { Authorization: `Bearer ${permiso}` } : {},
+  });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`La base de datos respondió ${r.status}`);
+  return r.json();
+};
+
+const leerCatalogo = async (cual = "actual", permiso) => {
+  if (!NUBE.proyecto) return null;
+  const d = await leerDocumento(`catalogo/${cual}`, permiso);
+  return d && { datos: JSON.parse(d.fields.json.stringValue), version: d.updateTime };
+};
+
+// ¿Este contacto atiende los pedidos de esta sección?
+const atiende = (c, s) => (c.secciones ? c.secciones.includes(s.id) : c.de.some((marca) => s.marca.includes(marca)));
+
+/* Fotos: "fotos/..." es un archivo de la página y "nube:..." una subida desde el panel */
+const VACIA = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E";
+const fuente = (ref) => (ref?.startsWith("nube:") ? `src="${VACIA}" data-nube="${seguro(ref.slice(5))}"` : `src="${seguro(ref)}?v=2"`);
+
+const fotos = new Map();
+const descargarFoto = async (id) => {
+  const guardadas = await self.caches?.open("fotos").catch(() => null);
+  const guardada = await guardadas?.match(`/foto/${id}`);
+  if (guardada) return guardada.text();
+  const d = await leerDocumento(`fotos/${id}`);
+  if (!d) throw new Error("La foto no existe");
+  const datos = d.fields.datos.stringValue;
+  await guardadas?.put(`/foto/${id}`, new Response(datos)).catch(() => {});
+  return datos;
+};
+const traerFoto = (id) => {
+  if (!fotos.has(id)) {
+    fotos.set(id, descargarFoto(id).catch((e) => { fotos.delete(id); throw e; }));
+  }
+  return fotos.get(id);
+};
+
+// Las fotos de la nube se piden recién cuando están por verse
+const vigia = new IntersectionObserver((vistas) => {
+  for (const { isIntersecting, target } of vistas) {
+    if (!isIntersecting) continue;
+    vigia.unobserve(target);
+    traerFoto(target.dataset.nube).then((datos) => { target.src = datos; }, () => {});
+  }
+}, { rootMargin: "300px" });
+const cargarFotos = (zona = document) => zona.querySelectorAll("img[data-nube]").forEach((img) => vigia.observe(img));

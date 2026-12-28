@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@400;500;700&display=swap">
-  <link rel="stylesheet" href="estilos.css?v=22">
+  <link rel="stylesheet" href="estilos.css?v=23">
 </head>
 <body>
   <header class="barra">
@@ -28,13 +28,10 @@
     <section class="portada" id="inicio">
       <div class="ancho portada-contenido">
         <div>
-          <h1 data-dato="nombre"></h1>
-          <p class="bajada">Pastelería, sándwiches de miga y comida. Calidad casera, con todo el amor.</p>
+          <h1 data-dato="nombre">China Mía, Maru Rizzo y La Quinta Burger</h1>
+          <p class="bajada" data-dato="bajada">Pastelería, sándwiches de miga y comida. Calidad casera, con todo el amor.</p>
         </div>
-        <div class="portada-logos">
-          <img src="fotos/logo-comida.jpg" alt="Logo de China Mía y La Quinta Burger" width="500" height="500">
-          <img src="fotos/logo-maru-rizzo.jpg" alt="Logo de Maru Rizzo" width="500" height="500">
-        </div>
+        <div class="portada-logos" id="logos"></div>
       </div>
       <nav class="ancho accesos" id="accesos" aria-label="Elegí una sección"></nav>
     </section>
@@ -65,7 +62,8 @@
     <div class="ventana-contenido" id="ventana-contenido"></div>
   </dialog>
 
-  <script src="datos.js?v=22"></script>
-  <script src="catalogo.js?v=22"></script>
+  <script src="nube.js?v=23"></script>
+  <script src="datos.js?v=23"></script>
+  <script src="catalogo.js?v=23"></script>
 </body>
 </html>

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Administrar el catálogo</title>
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="estilos.css?v=23">
+  <link rel="stylesheet" href="admin.css?v=23">
+</head>
+<body class="admin">
+  <header class="barra">
+    <span class="marca">Administrar</span>
+    <div class="acciones" id="acciones" hidden>
+      <a class="boton claro" href="./" target="_blank">Ver la página</a>
+      <button type="button" class="boton claro" id="deshacer" hidden>Deshacer</button>
+      <button type="button" class="boton claro" id="salir">Salir</button>
+    </div>
+  </header>
+
+  <main class="ancho">
+    <form class="bloque entrada" id="entrada" hidden>
+      <h1>Entrar</h1>
+      <p class="intro">Solo para quien administra el catálogo.</p>
+      <label>Email <input type="email" name="email" autocomplete="username" required></label>
+      <label>Contraseña <input type="password" name="password" autocomplete="current-password" required></label>
+      <p class="error" role="alert" id="entrada-error"></p>
+      <button class="boton">Entrar</button>
+      <button type="button" class="enlace" id="olvide">Olvidé mi contraseña</button>
+    </form>
+    <div id="panel"></div>
+  </main>
+
+  <dialog class="editor" id="editor" aria-labelledby="editor-titulo">
+    <form id="editor-form" novalidate>
+      <h2 id="editor-titulo"></h2>
+      <div class="campos" id="editor-campos"></div>
+      <p class="error" role="alert" id="editor-error"></p>
+      <div class="pie-editor">
+        <button type="button" class="boton claro" id="editor-cancelar">Cancelar</button>
+        <button class="boton" id="editor-guardar">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+  <p class="aviso" id="aviso" role="status"></p>
+
+  <script src="nube.js?v=23"></script>
+  <script src="datos.js?v=23"></script>
+  <script src="admin.js?v=23"></script>
+</body>
+</html>

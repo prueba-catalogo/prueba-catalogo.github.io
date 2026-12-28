@@ -1,7 +1,10 @@
-// Este es el archivo para editar los textos, productos y precios.
+// Copia de respaldo del catálogo: se usa solo si la base de datos no responde.
+// Los cambios de todos los días se hacen desde el panel de administrador (/admin).
 
-const LOCAL = {
+const LOCAL_RESPALDO = {
   nombre: "China Mía, Maru Rizzo y La Quinta Burger",
+  bajada: "Pastelería, sándwiches de miga y comida. Calidad casera, con todo el amor.",
+  logos: ["fotos/logo-comida.jpg", "fotos/logo-maru-rizzo.jpg"],
   // "de" tiene que coincidir con la marca de la sección: así cada producto muestra su contacto.
   contactos: [
     { red: "WhatsApp", de: ["Maru Rizzo", "China Mía"], texto: "11 6577-6495", enlace: "https://wa.me/5491165776495" },
@@ -16,11 +19,13 @@ const LOCAL = {
 // Cada producto: nombre, detalle, precio y foto (los archivos están en la carpeta "fotos").
 // Si el precio queda vacío (""), la página muestra "Consultar precio".
 // "gustos" es opcional. "destacado: true" muestra el producto más ancho.
+// "apaisada: true" en una sección usa fotos más bajas. "fondo" es el color de la sección.
 // "entera: true" muestra una foto apaisada completa, con fondo arriba y abajo.
-const CATALOGO = [
+const CATALOGO_RESPALDO = [
   {
     id: "pasteleria",
     titulo: "Pastelería",
+    fondo: "#f9c9d6",
     marca: "China Mía",
     logo: "fotos/logo-china-mia.jpg",
     portada: "fotos/torta-frutilla.jpg",  // foto del botón de la entrada
@@ -37,6 +42,8 @@ const CATALOGO = [
   {
     id: "miga",
     titulo: "Sándwiches de miga",
+    corto: "Sándwiches",
+    fondo: "#f8cdb8",
     marca: "Maru Rizzo",
     logo: "fotos/logo-maru-rizzo.jpg",
     portada: "fotos/miga-rectangulo.jpg",
@@ -56,6 +63,8 @@ const CATALOGO = [
   {
     id: "comida",
     titulo: "Comida",
+    fondo: "#dfc3e6",
+    apaisada: true,
     marca: "China Mía y La Quinta Burger",
     logo: "fotos/logo-comida.jpg",
     portada: "fotos/vitel-tone.jpg",
@@ -69,3 +78,5 @@ const CATALOGO = [
     ],
   },
 ];
+
+const DATOS = { local: LOCAL_RESPALDO, catalogo: CATALOGO_RESPALDO };
