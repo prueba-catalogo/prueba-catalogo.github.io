@@ -269,6 +269,11 @@ const renglones = (texto) => texto.split("\n").map((r) => r.trim()).filter(Boole
 // Quita lo vacío para que los datos queden prolijos
 const limpiar = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== false && v !== undefined));
 
+// "9000" se guarda como "$9.000". Si el precio tiene algo más escrito, queda igual.
+const emprolijarPrecio = (texto) => (/^\$?\s*(\d+|\d{1,3}(\.\d{3})+)$/.test(texto)
+  ? `$${texto.replace(/\D/g, "").replace(/\B(?=(\d{3})+$)/g, ".")}`
+  : texto);
+
 /* ---------- Productos ---------- */
 const editarProducto = (s, i) => {
   const p = estado.catalogo[s].productos[i] || {};
@@ -279,14 +284,14 @@ const editarProducto = (s, i) => {
       { id: "foto", tipo: "foto", texto: "Foto", valor: p.foto, obligatorio: true },
       { id: "nombre", tipo: "texto", texto: "Nombre", valor: p.nombre, obligatorio: true },
       { id: "detalle", tipo: "parrafo", texto: "Descripción", valor: p.detalle },
-      { id: "precio", tipo: "texto", texto: "Precio", valor: p.precio, ayuda: "Por ejemplo: $9.000 o $25.000 la docena. Si queda vacío, la página dice “Consultar precio”." },
+      { id: "precio", tipo: "texto", texto: "Precio", valor: p.precio, ayuda: "Si escribís solo el número, como 9000, se guarda como $9.000. También podés poner $25.000 la docena. Si queda vacío, la página dice “Consultar precio”." },
       { id: "gustos", tipo: "parrafo", texto: "Gustos", valor: (p.gustos || []).join("\n"), filas: 4, ayuda: "Uno por renglón. Si no tiene, dejalo vacío." },
       { id: "seccion", tipo: "lista", texto: "Sección", valor: s, opciones: { ...estado.catalogo.map((o) => o.titulo) } },
       { id: "entera", tipo: "tilde", texto: "Mostrar la foto completa, sin recortar", valor: p.entera },
       { id: "destacado", tipo: "tilde", texto: "Destacar: ocupa el doble de ancho", valor: p.destacado },
     ],
     guardar: ({ seccion, gustos, ...v }, fotosNuevas) => cambiar((d) => {
-      const listo = limpiar({ ...p, ...v, gustos: renglones(gustos) });
+      const listo = limpiar({ ...p, ...v, precio: emprolijarPrecio(v.precio), gustos: renglones(gustos) });
       if (!listo.gustos.length) delete listo.gustos;
       const destino = Number(seccion);
       if (!nuevo && destino === s) d.catalogo[s].productos[i] = listo;
